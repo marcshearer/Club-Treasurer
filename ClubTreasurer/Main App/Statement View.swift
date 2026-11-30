@@ -85,11 +85,11 @@ struct StatementView: View {
                         VStack(spacing: 0) {
                             Spacer().frame(height: 14) // To match the message
                             Leading {
-                                ExpenseCodeView(expenseCode: $selectedExpenseCode, showSearchValues: $showSearchValues, width: 400, inlineTitleWidth: 120, namespace: namespace)
-                                Spacer().frame(width: 50)
+                                ExpenseCodeView(expenseCode: $selectedExpenseCode, showSearchValues: $showSearchValues, width: 300, inlineTitleWidth: 120, namespace: namespace)
+                                Spacer().frame(width: 30)
                                 LeadingText("Choose code and apply to lines")
                                     .lineLimit(2)
-                                    .frame(width: 150 + 120 + 25)
+                                    .frame(width: 270)
                                     .font(inputFont)
                             }
                             Spacer().frame(height: 14) // To match the message
@@ -202,7 +202,7 @@ struct StatementView: View {
             showSearchValues = false
         }
         // Autocomplete window for expense code search
-        ExpenseCodeResultsView(selectedExpenseCode: $selectedExpenseCode, showSearchValues: $showSearchValues, namespace: namespace, showRows: 6, width: 400)
+        ExpenseCodeResultsView(selectedExpenseCode: $selectedExpenseCode, showSearchValues: $showSearchValues, namespace: namespace, showRows: 6, width: 300)
     }
     
     var dropZone: some View {
@@ -461,7 +461,7 @@ struct AllocationView: View {
     
     var body: some View {
         
-        PopupStandardView("Line Split", slideInId: UUID(), debugLines: 50, debugLineSpacing: 10) {
+        PopupStandardView("Line Split", slideInId: UUID()) {
             ZStack {
                 VStack(spacing: 0) {
                     
@@ -469,7 +469,10 @@ struct AllocationView: View {
                     
                     Spacer().frame(height: 30)
                     
-                    ExpenseCodeView(expenseCode: $allocation.expenseCode, showSearchValues: $showSearchValues, width: 350, inlineTitleWidth: 110, namespace: namespace)
+                    HStack {
+                        ExpenseCodeView(expenseCode: $allocation.expenseCode, showSearchValues: $showSearchValues, width: 350, inlineTitleWidth: 110, namespace: namespace)
+                        Spacer()
+                    }
                     
                     Spacer().frame(height: 20)
                     
@@ -563,10 +566,8 @@ struct ExpenseCodeView : View {
                 .onTapGesture {
                     showSearchValues.toggle()
                 }
-                //.matchedGeometryEffect(id: "ControlSize", in: namespace, properties: .size, isSource: true)
-                .matchedGeometryEffect(id: "ControlBottom", in: namespace, properties: .position, anchor: .bottom, isSource: true)
+                .matchedGeometryEffect(id: "ExpenseCode", in: namespace, properties: .frame, anchor: .bottomLeading, isSource: true)
             }
-            Spacer()
         }
         .frame(width: width + inlineTitleWidth + 14)
         .id(expenseCode)
@@ -620,13 +621,12 @@ struct ExpenseCodeResultsView : View {
                 .clipShape(.rect(topLeadingRadius: 0, bottomLeadingRadius: 10, bottomTrailingRadius: 10, topTrailingRadius: 0)
                 )
                 .overlay(OpenTopRoundedBorder(cornerRadius: 10).stroke(.gray, lineWidth: 2))
-                Spacer().frame(width: 4)
+                Spacer().frame(width: 10)
             }
             .frame(width: width)
             .frame(height: CGFloat(min(showRows, data.count) * 25))
             .zIndex(99)
-            //.matchedGeometryEffect(id: "ControlSize", in: namespace, properties: .size, isSource: false)
-            .matchedGeometryEffect(id: "ControlBottom", in: namespace, properties: .position, anchor: .top, isSource: false)
+            .matchedGeometryEffect(id: "ExpenseCode", in: namespace, properties: .frame, anchor: .topLeading, isSource: false)
         }
     }
 }
