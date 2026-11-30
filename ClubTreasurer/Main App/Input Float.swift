@@ -8,12 +8,13 @@ import SwiftUI
 
 struct InputFloat : View {
     var title: String?
-    @Binding var field: Float?
+    @Binding var field: Float
     var message: Binding<String>?
     var topSpace: CGFloat = 0
     var leadingSpace: CGFloat = 0
-    var height: CGFloat = 40
+    var height: CGFloat = 30
     var width: CGFloat?
+    var cornerRadius: CGFloat = 10
     var places: Int = 2
     var maxCharacters: Int
     var inlineTitle: Bool = true
@@ -21,23 +22,26 @@ struct InputFloat : View {
     var onChange: ((Float?)->())?
 
     var body : some View {
-        #if targetEnvironment(macCatalyst)
-        InputNumberMac(title: title, field: $field, message: message, topSpace: topSpace, leadingSpace: leadingSpace, height: height, width: width, places: places, negative: true, maxCharacters: maxCharacters, inlineTitle: inlineTitle, inlineTitleWidth: inlineTitleWidth, onChange: onChange)
+        #if os(macOS)
+        InputNumberMac(title: title, field: $field, message: message, topSpace: topSpace, leadingSpace: leadingSpace, height: height, width: width, cornerRadius: cornerRadius, places: places, negative: true, maxCharacters: maxCharacters, inlineTitle: inlineTitle, inlineTitleWidth: inlineTitleWidth, onChange: onChange)
         #else
-        InputFloatIOS(title: title, field: $field, message: message, topSpace: topSpace, leadingSpace: leadingSpace, height: height, width: width, places: places, inlineTitle: inlineTitle, inlineTitleWidth: inlineTitleWidth, onChange: onChange)
+        InputFloatIOS(title: title, field: field, message: message, topSpace: topSpace, leadingSpace: leadingSpace, height: height, width: width, cornerRadius: cornerRadius, places: places, inlineTitle: inlineTitle, inlineTitleWidth: inlineTitleWidth, onChange: onChange)
         #endif
     }
 }
 
+#if os(macOS)
+#else
 struct InputFloatIOS : View {
     
     var title: String?
-    @Binding var field: Float?
+    @Binding var field: Float
     var message: Binding<String>?
     var topSpace: CGFloat = 0
     var leadingSpace: CGFloat = 0
     var height: CGFloat = 40
     var width: CGFloat?
+    var cornerRadius: CGFloat = 10
     var places: Int = 2
     var inlineTitle: Bool = true
     var inlineTitleWidth: CGFloat = 180
@@ -73,7 +77,7 @@ struct InputFloatIOS : View {
                 Spacer().frame(width: leadingSpace)
                 if title != nil && inlineTitle {
                     HStack {
-                        Spacer().frame(width: 6)
+                        Spacer().frame(width: 2)
                         Text(title!)
                         Spacer()
                     }
@@ -81,7 +85,7 @@ struct InputFloatIOS : View {
                 }
 
                 HStack {
-                    Spacer().frame(width: 4)
+                    Spacer().frame(width: 8)
                     
                     UndoWrapper(text) { text in
                         TextField("", text: text, onEditingChanged: {(editing) in
@@ -113,7 +117,7 @@ struct InputFloatIOS : View {
                 }
                 .frame(height: height)
                 .background(Palette.input.background)
-                .cornerRadius(12)
+                .cornerRadius(cornerRadius)
     
                 if width == nil {
                     Spacer()
@@ -134,5 +138,7 @@ struct InputFloatIOS : View {
         .if(width != nil) { (view) in
             view.frame(width: width! + leadingSpace + (inlineTitle && title != nil ? inlineTitleWidth : 0) + 16)
         }
+        .focusEffectDisabled()
     }
 }
+#endif

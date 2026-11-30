@@ -20,9 +20,9 @@ struct MyScene: Scene {
     var body: some Scene {
         WindowGroup {
                 RootView()
-                .frame(minWidth: 600, maxWidth: .infinity, minHeight: 400, maxHeight: .infinity)
+                .frame(minWidth: 800, maxWidth: .infinity, minHeight: 600, maxHeight: .infinity)
 #if os(macOS)
-                .background(WindowSetup())
+                .background(TitleBarZoomMonitor().frame(width: 0, height: 0))
 #endif
         }
         .windowStyle(.hiddenTitleBar)
@@ -38,24 +38,61 @@ struct MyScene: Scene {
 import SwiftUI
 import AppKit
 
-struct WindowSetup: NSViewRepresentable {
+struct TitleBarZoomMonitor: NSViewRepresentable {
     func makeNSView(context: Context) -> NSView {
         let view = NSView()
         DispatchQueue.main.async {
             guard let window = view.window else { return }
-
-            // 1. Keep normal traffic lights, hide the title bar strip
-            window.titleVisibility = .hidden
-            window.titlebarAppearsTransparent = true
-            window.styleMask.insert(.fullSizeContentView)
-
-            // 2. Make the green button "Zoom" (fill visibleFrame) instead of entering Full Screen
-            window.collectionBehavior.remove(.fullScreenPrimary)
-            window.collectionBehavior.insert(.fullScreenNone)
+            context.coordinator.attach(to: window)
         }
         return view
     }
-
+    
     func updateNSView(_ nsView: NSView, context: Context) {}
+    
+    func makeCoordinator() -> Coordinator { Coordinator() }
+    
+    class Coordinator {
+        private var monitor: Any?
+        
+        func attach(to window: NSWindow) {
+            guard monitor == nil else { return }
+            
+            monitor = NSEvent.addLocalMonitorForEvents(matching: .leftMouseDown) { [weak window] event in
+                guard let window = window,
+                      event.window === window,
+                      event.clickCount == 2 else {
+                    return event
+                }
+                
+                // Distance from the very top edge of the window
+                let distanceFromTop = window.frame.height - event.locationInWindow.y
+                
+                // Only trigger in the top 32pt strip, past the traffic lights (x > 75)
+                if distanceFromTop >= 0 && distanceFromTop <= 32 && event.locationInWindow.x > 75 {
+                    let action = UserDefaults.standard.string(forKey: "AppleActionOnDoubleClick") ?? "Maximize"
+
+                    switch action {
+                    case "Minimize":
+                        window.miniaturize(nil)
+                        return nil
+                    case "None":
+                        return event
+                    default:
+                        window.zoom(nil)
+                        return nil
+                    }
+                }
+                
+                return event
+            }
+        }
+        
+        deinit {
+            if let monitor = monitor {
+                NSEvent.removeMonitor(monitor)
+            }
+        }
+    }
 }
 #endif

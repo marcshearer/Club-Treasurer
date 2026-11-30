@@ -126,5 +126,6 @@ struct MessageBoxView: View {
                 Spacer()
             }
         }
+        .buttonStyle(.plain)
     }
 }

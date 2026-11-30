@@ -1,7 +1,7 @@
 #@AppName:       ClubTreasurer,,,,,,,,
 #@ Name:         StatementLine,,,,,,,,
 #@ Description:  Statement Line,,,,,,,,
-#@ LoadSequence: 4,,,,,,,,
+#@ LoadSequence: 5,,,,,,,,
 ,,,,,,,,
 Name,Desc,Type,ViewModelEntity,Optional,Id,InitValue,InInit,Resequence,BeforeInsert,Lookup,EnumName,EnumValue0,EnumValue1,EnumValue2,EnumValue3
 statementLineId,Statement Line ID,UUID,,,true,,false,,unique,True
@@ -9,7 +9,7 @@ statement,Statement,ViewModel,Statement,true,,,true,,nonBlank
 sequence,Sequence,Int,,,,Int(Int16.max),optional,true
 transType,Trans Type,ViewModel,TransType,true,,,optional,,nonBlank
 date,Date,Date,,true,,,optional,,nonBlank
-drCr,Debit / Credit,Int16Enum,,,,.debit,optional,,,,DebitCreditType,debit,credit
+drCr,Debit / Credit,Int16Enum,,,,.debit,optional,,,,DebitCreditType,,
 text,Text,String,,,,,optional,,,,,,
 amount,Amount,Float,,,,,optional,,,,,,
 payee,Payee,String,,,,,optional,,,,,,

@@ -28,15 +28,16 @@ struct Input : View {
 #endif
     
     var title: String?
-    var field: Binding<String>
+    @Binding var field: String
     var message: Binding<String>?
     var placeHolder: String? = nil
     var topSpace: CGFloat = 0
     var leadingSpace: CGFloat = 0
-    var height: CGFloat = 40
+    var height: CGFloat = 30
     var width: CGFloat?
+    var minWidth: CGFloat? = nil
     var color: PaletteColor = Palette.input
-    var cornerRadius: CGFloat = 0
+    var cornerRadius: CGFloat = 10
     var keyboardType: KeyboardType = .default
     var autoCapitalize: CapitalizationType = .sentences
     var autoCorrect: Bool = true
@@ -69,14 +70,16 @@ struct Input : View {
                     Text(message)
                         .foregroundColor(Palette.background.strongText)
                         .font(messageFont)
-                    Spacer().frame(width: 16)
+                    Spacer().frame(width: 30 + (clearText ? 20 : 0))
                 }
-                .frame(height: 8)
+                .frame(height: 16)
+                .if(debugInputColors) { view in view.background(.cyan)}
             } else {
                 Spacer().frame(height: topSpace)
             }
             HStack(spacing: 0) {
                 Spacer().frame(width: leadingSpace)
+                    .if(debugInputColors) { view in view.background(.pink)}
                 if title != nil && inlineTitle {
                     HStack {
                         Spacer().frame(width: 8)
@@ -90,11 +93,13 @@ struct Input : View {
                     }
                     .frame(width: inlineTitleWidth)
                     .frame(height: height).layoutPriority(999)
+                    .if(debugInputColors) { view in view.background(.yellow)}
                     Spacer().frame(width: 14)
+                        .if(debugInputColors) { view in view.background(Color.cyan)}
                 }
                 HStack {
                     ZStack {
-                        if !asText && field.wrappedValue == "" {
+                        if !asText && field == "" {
                             if let placeHolder = placeHolder {
                                 VStack(spacing: 0) {
                                     HStack {
@@ -109,71 +114,77 @@ struct Input : View {
                             }
                         }
                         VStack(spacing: 0) {
-                            Spacer().frame(height: 4)
-                            if asText {
-                                HStack {
-                                    Spacer().frame(width: 6)
-                                    Text(field.wrappedValue)
-                                        .truncationMode(.tail)
-                                        .foregroundColor(color.text)
-                                        .if(multiLine) { view in
-                                            view.lineLimit(1)
-                                        }
+                            HStack(spacing: 0) {
+                                if asText {
+                                    HStack {
+                                        Spacer().frame(width: 6)
+                                        Text(field)
+                                            .truncationMode(.tail)
+                                            .foregroundColor(color.text)
+                                            .if(multiLine) { view in
+                                                view.lineLimit(1)
+                                            }
+                                    }
+                                    .if(debugInputColors) { view in view.background(.red)}
+                                } else {
+                                    UndoWrapper($field) { field in
+                                        TextField("", text: field)
+                                            .background(.clear)
+                                            .scrollContentBackground(.hidden)
+                                            .textFieldStyle(.plain)
+                                            .padding(.horizontal, 12)
+                                            .frame(height: height)
+                                            .if(focus != nil && focusValue != nil) { view in
+                                                view.focused(focus!, equals: focusValue!)
+                                            }
+                                            .if(multiLine) { view in
+                                                view.lineLimit(1)
+                                            }
+                                            .disableAutocorrection(!autoCorrect)
+                                            .focusEffectDisabled()
+                                            .foregroundColor(color.text)
+                                            .if(debugInputColors) { view in view.background(.red)}
+                                    }
                                 }
-                            } else {
-                                UndoWrapper(field) { field in
-                                    TextField("", text: field)
-                                        .background(.clear)
-                                        .scrollContentBackground(.hidden)
-                                        .textFieldStyle(.plain)
-                                        .padding(.horizontal, 12)
-                                        .frame(height: height)
-                                        .if(focus != nil && focusValue != nil) { view in
-                                            view.focused(focus!, equals: focusValue!)
+                                if clearText && !asText {
+                                    VStack {
+                                        Spacer()
+                                        HStack {
+                                            Spacer().frame(width: 10)
+                                            Button {
+                                                field = ""
+                                            } label: {
+                                                Image(systemName: "x.circle.fill").font(inputTitleFont).foregroundColor(Palette.clearText)
+                                            }
+                                            .focusable(false)
+                                            .buttonStyle(.plain)
                                         }
-                                        .if(multiLine) { view in
-                                            view.lineLimit(1)
-                                        }
-                                        .disableAutocorrection(!autoCorrect)
-                                        .focusEffectDisabled()
-                                        .foregroundColor(color.text)
+                                        Spacer()
+                                    }
+                                    .frame(width: 35)
+                                    .if(debugInputColors) { view in view.background(.blue)}
                                 }
                             }
                         }
                         .frame(height: height).layoutPriority(999)
                     }
                 }
-                .background(color.background)
+                .background(debugInputColors ? .gray : color.background)
                 .cornerRadius(cornerRadius)
                 .if(width != nil) { (view) in
-                    view.frame(width: width!)
+                    view.frame(minWidth: minWidth ?? width, maxWidth: width!)
                 }
 
-                if width == nil {
-                    Spacer()
-                }
-                
-                if clearText && !asText {
-                    VStack {
-                        Spacer()
-                        HStack {
-                            Spacer().frame(width: 10)
-                            Button {
-                                field.wrappedValue = ""
-                            } label: {
-                                Image(systemName: "x.circle.fill").font(inputTitleFont).foregroundColor(Palette.clearText)
-                            }
-                            .focusable(false)
-                        }
-                        Spacer()
-                    }.frame(width: 20)
-                }
                 Spacer()
-                Spacer().frame(width: 16)
+
             }
             .font(inputFont)
         }
-        .frame(height: self.height + self.topSpace + (title != nil && !inlineTitle ? 24 : (message != nil ? 16 : 0)))
+        .if(width != nil) { view in
+            view.frame(minWidth: (minWidth ?? width!) + leadingSpace + (inlineTitle ? inlineTitleWidth : 0) + 10, maxWidth: width! + leadingSpace + (inlineTitle ? inlineTitleWidth : 0) + 10)
+        }
+        .frame(height: self.height + self.topSpace + (title != nil && !inlineTitle ? 24 : (message != nil ? 14 : 0)))
+        .if(debugInputColors) { view in view.background(.green)}
     }
 }
 

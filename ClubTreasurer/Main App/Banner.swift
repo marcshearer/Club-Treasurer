@@ -42,6 +42,7 @@ struct Banner: View {
     @Environment(\.presentationMode) private var presentationMode: Binding<PresentationMode>
 
     @Binding var title: String
+    var logo: String? = nil
     var alternateStyle: Bool = false
     var alternateColor: Bool = false
     var height: CGFloat? = nil
@@ -74,7 +75,11 @@ struct Banner: View {
                 Spacer()
                 HStack {
                     Spacer().frame(width: 10)
-
+                    if let logo {
+                        Spacer().frame(width: 10)
+                        Image(logo)
+                        Spacer().frame(width: 10)
+                    }
                     if (leftTitle ?? !back) {
                         HStack {
                             backButton
@@ -111,7 +116,7 @@ struct Banner: View {
                 
                     Spacer().frame(width: 20)
                 }
-                Spacer().frame(height: height != nil ? (height! - CGFloat(40)) / CGFloat(2) : (alternateStyle ? 0 : bannerBottom))
+                Spacer().frame(height: height != nil ? (height! - CGFloat(40)) / CGFloat(2) : (alternateStyle ? 5 : bannerBottom))
             }
             .focusable(false)
         }
@@ -119,9 +124,9 @@ struct Banner: View {
         .focusEffectDisabled()
         .disabled(disabled.wrappedValue)
         .onAppear {
-            bannerColor = (alternateStyle || alternateColor ? Palette.alternateBanner : Palette.banner)
-            buttonColor = (alternateStyle || alternateColor ? Palette.alternateBannerButton : Palette.bannerButton)
-            backButtonColor = (alternateStyle || alternateColor ? Palette.alternateBannerBackButton : Palette.bannerBackButton)
+            bannerColor = (alternateColor ? Palette.alternateBanner : Palette.banner)
+            buttonColor = (alternateColor ? Palette.alternateBannerButton : Palette.bannerButton)
+            backButtonColor = (alternateColor ? Palette.alternateBannerBackButton : Palette.bannerBackButton)
         }
         .frame(height: height ?? (alternateStyle ? alternateBannerHeight : bannerHeight + bannerBottom))
         .background(bannerColor.background)
@@ -174,7 +179,6 @@ struct Banner: View {
         Text(title)
             .font((alternateStyle ? alternateBannerFont : bannerFont)).bold()
             .foregroundColor(bannerColor.text)
-            .minimumScaleFactor(0.7)
     }
     
     var menu: some View {

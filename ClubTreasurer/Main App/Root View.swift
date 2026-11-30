@@ -37,7 +37,7 @@ struct RootView : View {
             VStack {
                 let bannerOptions = [BannerOption(text: "Expense Codes", likeBack: true, menu: true, action: {path.append(Destination.expenseCode)}),
                                      BannerOption(text: "Transaction Types", likeBack: true, menu: true, action: {path.append(Destination.transType)})]
-                Banner(title: Binding.constant("Bank Accounts"), back: false, optionMode: .both, menuImage: AnyView(Image(systemName: "gearshape")), menuTitle: "Setup", menuId: id, options: bannerOptions)
+                Banner(title: Binding.constant("Club Treasurer"), logo: "Logo", back: false, optionMode: .menu, menuImage: AnyView(Image(systemName: "gearshape")), menuTitle: "Setup", menuId: id, options: bannerOptions)
                 HStack {
                     Spacer().frame(width: 5)
                     VStack {
@@ -46,7 +46,7 @@ struct RootView : View {
                         newBankAccountTileView()
                         ScrollView {
                             LazyVStack {
-                                ForEach(BankAccount.masterData) { (bankAccount) in
+                                ForEach(MasterData.shared.bankAccounts) { (bankAccount) in
                                     bankAccountTileView(selectedBankAccount: bankAccount)
                                 }
                             }

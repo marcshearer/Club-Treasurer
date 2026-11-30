@@ -35,7 +35,7 @@ var slideInMenuRowHeight: CGFloat { MyApp.target == .iOS ? 50 : 25 }
 
 // Fonts (Font)
 var bannerFont: Font { Font.system(size: (MyApp.format != .phone ? 24.0 : 24.0)) }
-var alternateBannerFont: Font { Font.system(size: (MyApp.format != .phone ? 14.0 : 18.0)) }
+var alternateBannerFont: Font { Font.system(size: (MyApp.format != .phone ? 18.0 : 14.0)) }
 var defaultFont: Font { Font.system(size: (MyApp.format != .phone ? 20.0 : 24.0)) }
 var toolbarFont: Font { Font.system(size: (MyApp.format != .phone ? 16.0 : 14.0)) }
 var captionFont: Font { Font.system(size: (MyApp.format != .phone ? 8.0 : 18.0)) }
@@ -43,7 +43,7 @@ var inputTitleFont: Font { Font.system(size: (MyApp.format != .phone ? 16.0 : 18
 var inputFont: Font { Font.system(size: 14.0) }
 var lookupFont: Font { Font.system(size: 12.0) }
 var pickerFont: Font { Font.system(size: 10.0) }
-var messageFont: Font { Font.system(size: (MyApp.format != .phone ? 16.0 : 14.0)) }
+var messageFont: Font { Font.system(size: (MyApp.format != .phone ? 14.0 : 14.0)) }
 var searchFont: Font { Font.system(size: (MyApp.format != .phone ? 20.0 : 16.0)) }
 
 // Excel Colors
@@ -69,6 +69,7 @@ let backupDateFormat = "yyyy-MM-dd HH:mm:ss.SSS Z"
 // Other constants
 let tagMultiplier = 1000000
 let nullUUID = UUID(uuidString: "00000000-0000-0000-0000-000000000000")!
+let debugInputColors = false
 
 // Slide in IDs - Need to be declared here as there seem to be multiple instances of views
 let rootViewId = UUID()
@@ -95,3 +96,17 @@ public let target: UIMode = .appKit
 #else
 public let target: UIMode = .unknown
 #endif
+
+@objc internal enum DebitCreditType : Int16, Int16Enum {
+    case debit = 0
+    case credit = 1
+    
+    var string : String {
+        switch self {
+        case .debit:
+            "Debit"
+        case .credit:
+            "Credit"
+        }
+    }
+}

@@ -69,6 +69,7 @@
                 { "path": "Banner.swift", "target-membership": [ "ClubTreasurer/compile-sources" ] },
                 { "path": "Double Column View.swift", "target-membership": [ "ClubTreasurer/compile-sources" ] },
                 { "path": "Input String.swift", "target-membership": [ "ClubTreasurer/compile-sources" ] },
+                { "path": "Display String.swift", "target-membership": [ "ClubTreasurer/compile-sources" ] },
                 { "path": "Input Integer.swift", "target-membership": [ "ClubTreasurer/compile-sources" ] },
                 { "path": "Input Float.swift", "target-membership": [ "ClubTreasurer/compile-sources" ] },
                 { "path": "input Number Mac.swift", "target-membership": [ "ClubTreasurer/compile-sources" ] },
@@ -105,6 +106,7 @@
               "kind": "group",
               "name": "Data overrides",
               "children": [
+                { "path": "Line Allocation Extension.swift", "target-membership": [ "ClubTreasurer/compile-sources" ] },
                 { "path": "DefaultData.swift", "target-membership": [ "ClubTreasurer/compile-sources" ] },
               ],
             }, {
@@ -155,6 +157,8 @@
         "resources",
       ],
       "build-settings": {
+        "ASSETCATALOG_COMPILER_APPICON_NAME": "AppIcon",
+        "ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS": "YES",
         "CODE_SIGN_STYLE": "Automatic",
         "CURRENT_PROJECT_VERSION": "1",
         "DEVELOPMENT_TEAM": "3T7CT2S464",

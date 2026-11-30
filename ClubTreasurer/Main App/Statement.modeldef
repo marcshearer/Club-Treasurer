@@ -1,11 +1,11 @@
 #@AppName:       ClubTreasurer
 #@ Name:         Statement
 #@ Description:  Statement
-#@ LoadSequence: 3
+#@ LoadSequence: 4
 
 Name,Desc,Type,ViewModelEntity,Optional,Id,InitValue,InInit,Resequence,BeforeInsert,Lookup,EnumName,EnumValue1,EnumValue2,EnumValue3,EnumValue4
 statementId,Statement ID,UUID,,,true,,,,unique,true
 bankAccount,Bank Account,ViewModel,BankAccount,true,,,true,,,
 desc,Description,String,,,,,optional,,unique,true
-sequence,Sequence,Int,,,,Int(Int16.max),optional,true,,
+statementDate,Statement Date,Date,,,,Date(),optional,,,
 importDate,Import Date,Date,,true,,,,,,

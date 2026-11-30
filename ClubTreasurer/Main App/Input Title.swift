@@ -56,9 +56,12 @@ struct InputTitle : View {
                                 .foregroundColor(Palette.background.strongText)
                                 .font(messageFont)
                         }
+                        .if(debugInputColors) { view in view.background(.cyan)}
                         Spacer().frame(width: 16)
+                            .if(debugInputColors) { view in view.background(.gray)}
                     }
                 }
+                .if(debugInputColors) { view in view.background(.yellow)}
             }
         }
         .frame(width: width)

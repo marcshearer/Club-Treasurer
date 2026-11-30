@@ -10,6 +10,7 @@ import SwiftUI
 enum FocusField : Hashable {
     case code
     case desc
+    case other
 }
 
 struct ExpenseCodeSetupView: View {
@@ -33,7 +34,7 @@ struct ExpenseCodeSetupView: View {
             .undoManager(canUndo: $canUndo, canRedo: $canRedo)
         }
         .onAppear {
-            selected.copy(from: ExpenseCode.masterData.first!)
+            selected.copy(from: MasterData.shared.expenseCodes.first!)
         }
         .onDisappear {
             save(expenseCode: selected)
@@ -50,24 +51,24 @@ struct ExpenseCodeSetupView: View {
     func removeSelection(removeExpenseCode: ExpenseCode) {
         if selected.isNew {
             // Just get rid of it if it has never been saved
-            selected.copy(from: ExpenseCode.masterData.first!)
+            selected.copy(from: MasterData.shared.expenseCodes.first!)
         } else {
             // If it is not used in a line allocation go ahead and delete it
-            let isUsed = LineAllocation.masterData.contains(where: {$0.expenseCode == removeExpenseCode})
+            let isUsed = MasterData.shared.lineAllocations.contains(where: {$0.expenseCode == removeExpenseCode})
             if !isUsed {
                 MessageBox.shared.show("This will delete the expense code permanently. Are you sure you want to do this?", cancelText: "Cancel", okText: "Delete", okAction: {
                     if let expenseCode = ExpenseCode.expenseCode(id: removeExpenseCode.expenseCodeId) {
                         expenseCode.remove()
                     }
-                    selected.copy(from: ExpenseCode.masterData.first!)
+                    selected.copy(from: MasterData.shared.expenseCodes.first!)
                 })
             } else {
                 // It is used - retire it by setting the flag and moving it to the bottom of the list
                 MessageBox.shared.show("As this expense code is used in line allocations it cannot be deleted. Instead it will be marked as retired. Are you sure you want to do this?", cancelText: "Cancel", okText: "Retire", okAction: {
                     selected.retired = true
                     save(expenseCode: selected)
-                    if let index = ExpenseCode.masterData.firstIndex(where: {$0 == selected}) {
-                        ExpenseCode.moveSequence(expenseCodes: IndexSet(integer: index), to: ExpenseCode.masterData.endIndex)
+                    if let index = MasterData.shared.expenseCodes.firstIndex(where: {$0 == selected}) {
+                        ExpenseCode.moveSequence(expenseCodes: IndexSet(integer: index), to: MasterData.shared.expenseCodes.endIndex)
                     }
                 })
             }
@@ -77,7 +78,7 @@ struct ExpenseCodeSetupView: View {
     func addExpenseCode() {
         save(expenseCode: selected)
         selected.copy(from: ExpenseCode())
-        selected.sequence = ExpenseCode.masterData.last!.sequence + 1
+        selected.sequence = MasterData.shared.expenseCodes.last!.sequence + 1
     }
     
     func save(expenseCode: ExpenseCode) {
@@ -106,7 +107,7 @@ struct ExpenseCodeSelectionView : View {
         VStack(spacing: 0) {
             HStack {
                 List {
-                    ForEach(ExpenseCode.masterData.sorted(by: {$0.sequence < $1.sequence}), id: \.id) { expenseCode in
+                    ForEach(MasterData.shared.expenseCodes.sorted(by: {$0.sequence < $1.sequence}), id: \.id) { expenseCode in
                         
                         let thisSelected = (selected == expenseCode)
                         let color = (thisSelected ? Palette.tile : Palette.background)
@@ -142,7 +143,7 @@ struct ExpenseCodeSelectionView : View {
             .disabled(disabled)
             Spacer()
             Separator(direction: .horizontal, thickness: 2.0, color: Palette.banner.background)
-            ToolbarView(canAdd: {selected.saveMessage == ""}, canRemove: {selected.isNew || ExpenseCode.masterData.count > 1}, addAction: addExpenseCode, removeAction: { removeSelected(selected)})
+            ToolbarView(canAdd: {selected.saveMessage == ""}, canRemove: {selected.isNew || MasterData.shared.expenseCodes.count > 1}, addAction: addExpenseCode, removeAction: { removeSelected(selected)})
         }
         .background(Palette.background.background)
     }
@@ -218,8 +219,8 @@ struct ExpenseCodeDetailView : View {
                                 Button {
                                     // Remove retired flag and resequence above all other retired expenseCodes
                                     selected.retired = false
-                                    if let index = ExpenseCode.masterData.firstIndex(where: {$0 == selected}) {
-                                        let toIndex = ExpenseCode.masterData.firstIndex(where: {$0.retired}) ?? ExpenseCode.masterData.endIndex
+                                    if let index = MasterData.shared.expenseCodes.firstIndex(where: {$0 == selected}) {
+                                        let toIndex = MasterData.shared.expenseCodes.firstIndex(where: {$0.retired}) ?? MasterData.shared.expenseCodes.endIndex
                                         ExpenseCode.moveSequence(expenseCodes: IndexSet(integer: index), to: toIndex)
                                     }
                                 } label: {

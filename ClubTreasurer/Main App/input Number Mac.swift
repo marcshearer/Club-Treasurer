@@ -10,12 +10,13 @@ import SwiftUI
 struct InputNumberMac : View {
     
     var title: String?
-    @Binding var field: Float?
+    @Binding var field: Float
     var message: Binding<String>?
     var topSpace: CGFloat = 0
     var leadingSpace: CGFloat = 0
-    var height: CGFloat = 45
+    var height: CGFloat = 30
     var width: CGFloat?
+    var cornerRadius: CGFloat
     var places: Int = 2
     var negative: Bool
     var maxCharacters: Int
@@ -51,34 +52,32 @@ struct InputNumberMac : View {
             } else {
                 Spacer().frame(height: topSpace)
             }
-            HStack {
+            HStack(spacing: 0) {
                 Spacer().frame(width: leadingSpace)
-                if inlineTitle {
+                    .if(debugInputColors) { view in view.background(.pink)}
+                if title != nil && inlineTitle {
                     VStack(spacing: 0) {
                         Spacer()
                         HStack {
                             if let title = title {
-                                Spacer().frame(width: 6)
+                                Spacer().frame(width: 8)
                                 Text(title)
-                                Spacer()
                             }
+                            Spacer()
                         }
                         Spacer().frame(height: 13)
                     }
                     .frame(width: inlineTitleWidth, height: height)
+                    .if(debugInputColors) { view in view.background(.yellow)}
                 }
 
+                Spacer().frame(width: 14)
                 HStack {
-                    Spacer().frame(width: 4)
-                    
                     UndoWrapper(text) { text in
-                        Spacer()
-                        TextEditor(text: text)
-                        .onChange(of: text.wrappedValue, initial: false) { (_, newValue) in
-                            if text.wrappedValue.contains("\n") {
-                                text.wrappedValue = Float(text.wrappedValue)?.toString(places: places) ?? ""
-                                focused = false
-                            } else {
+                        TextField("", text: text)
+                            .padding(.horizontal, 12)
+                            .textFieldStyle(.plain)
+                            .onChange(of: text.wrappedValue, initial: false) { (_, newValue) in
                                 let filtered = newValue.filter { characters.contains($0) }
                                 let oldField = field
                                 if filtered != newValue {
@@ -87,46 +86,51 @@ struct InputNumberMac : View {
                                 let trailingDecimal = (places > 0 && text.wrappedValue.rtrim().right(1) == "." ? ("." + text.wrappedValue.components(separatedBy: ".").last!) : "")
                                 if text.wrappedValue != "" && text.wrappedValue != "-" {
                                     if let float = Float(text.wrappedValue) {
-                                        text.wrappedValue = float.toString(places: places) + trailingDecimal
+                                        text.wrappedValue = float.toString(places: places, exact: !focused) + trailingDecimal
                                     } else {
-                                        text.wrappedValue = field?.toString(places: places) ?? ""
+                                        text.wrappedValue = field.toString(places: places, exact: !focused)
                                     }
                                 }
                                 if text.wrappedValue.length > min(maxCharacters, 7 + places + (negative ? 1 : 0)) {
-                                    text.wrappedValue = (field?.toString(places: places) ?? "")
+                                    text.wrappedValue = (field.toString(places: places))
                                 } else {
-                                    field = Float(text.wrappedValue)
+                                    field = Float(text.wrappedValue) ?? 0
                                     if oldField != field {
                                         onChange?(field)
                                     }
                                 }
                             }
-                        }
-                        .focused($focused)
-                        .lineLimit(1)
-                        .padding(.all, 1)
-                        .disableAutocorrection(false)
+                            .focused($focused)
+                            .onChange(of: focused) { oldValue, newValue in
+                                if !newValue {
+                                    wrappedText = (field.toString(places: places, exact: true))
+                                }
+                            }
+                            .lineLimit(1)
+                            .padding(.vertical, 1)
+                            .disableAutocorrection(false)
+                            .if(debugInputColors) { view in view.background(.red)}
                     }
                 }
                 .if(width != nil) { (view) in
                     view.frame(width: width)
                 }
                 .frame(height: height)
-                .background(Palette.input.background)
-                .cornerRadius(12)
+                .background(debugInputColors ? .gray :  Palette.input.background)
+                .cornerRadius(cornerRadius)
     
-                if width == nil {
-                    Spacer()
-                }
+                Spacer()
             }
             .font(inputFont)
             .onAppear {
-                text.wrappedValue = (field == nil ? "" : field!.toString(places: places))
+                text.wrappedValue = (field.toString(places: places, exact: true))
             }
         }
         .frame(height: self.height + ((self.inlineTitle ? 0 : self.topSpace) + (title == nil || inlineTitle ? 0 : 30)))
         .if(width != nil) { (view) in
-            view.frame(width: width! + leadingSpace + (inlineTitle && title != nil ? inlineTitleWidth : 0) + 16)
+            view.frame(width: width! + leadingSpace + (inlineTitle && title != nil ? inlineTitleWidth : 0) + 40)
         }
+        .focusEffectDisabled()
+        .if(debugInputColors) { view in view.background(.green)}
     }
 }

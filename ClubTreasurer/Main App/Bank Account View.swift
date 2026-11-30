@@ -25,8 +25,8 @@ struct BankAccountView: View {
                 Spacer().frame(height: 10)
                 InsetView(title: "Details", color: Palette.alternate) {
                     Middle {
-                        Leading(padding: 20) {
-                            Input(title: "Description", field: $bankAccount.desc, message: $message, topSpace: 0, width: 400, cornerRadius: 10, inlineTitle: true, inlineTitleWidth: 100)
+                        Leading {
+                            Input(title: "Description", field: $bankAccount.desc, message: $message, topSpace: 0, width: 400, minWidth: 200, cornerRadius: 10, inlineTitle: true, inlineTitleWidth: 100)
                                 .onChange(of: bankAccount.desc, initial: true) { _, newValue in
                                     message = bankAccount.saveMessage
                                 }
@@ -41,7 +41,7 @@ struct BankAccountView: View {
                         newStatementTileView()
                         ScrollView {
                             LazyVStack {
-                                let data = Statement.masterData.filter({$0.bankAccount == bankAccount})
+                                let data = MasterData.shared.statements.filter({$0.bankAccount == bankAccount})
                                 ForEach(data) { (statement) in
                                     statementTileView(selectedStatement: statement)
                                 }

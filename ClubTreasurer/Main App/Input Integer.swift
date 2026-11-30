@@ -72,15 +72,21 @@ struct InputIntIOS : View {
             
             if title != nil && !inlineTitle {
                 HStack {
-                    InputTitle(title: title, message: message, topSpace: topSpace, width: (width == nil ? nil : width! + leadingSpace + 16))
+                    HStack {
+                        InputTitle(title: title, message: message, topSpace: topSpace, width: (width == nil ? nil : width! + leadingSpace + 16))
+                    }
+                    .if(debugInputColors) { view in view.background(.yellow)}
+                    Spacer().frame(height: 8)
+                        .if(debugInputColors) { view in view.background(.cyan)}
+                    
                 }
-                Spacer().frame(height: 8)
             } else {
                 Spacer().frame(height: topSpace)
             }
             
             HStack {
                 Spacer().frame(width: leadingSpace)
+                    .if(debugInputColors) { view in view.background(.pink)}
                 if title != nil && inlineTitle {
                     HStack {
                         Spacer().frame(width: 6)
@@ -88,6 +94,7 @@ struct InputIntIOS : View {
                         Spacer()
                     }
                     .frame(width: inlineTitleWidth)
+                    .if(debugInputColors) { view in view.background(.yellow)}
                 }
                 
                 HStack {
@@ -103,7 +110,7 @@ struct InputIntIOS : View {
                     view.frame(width: width)
                 }
                 .frame(height: height)
-                .background(Palette.input.background)
+                .background(debugInputColors ? .red : Palette.input.background)
                 .cornerRadius(12)
                 
                 if width == nil {
@@ -119,5 +126,6 @@ struct InputIntIOS : View {
         .if(width != nil) { (view) in
             view.frame(width: width! + leadingSpace + (inlineTitle ? inlineTitleWidth : 0) + 16)
         }
+        .if(debugInputColors) { view in view.background(.green)}
     }
 }

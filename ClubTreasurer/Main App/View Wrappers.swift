@@ -247,7 +247,7 @@ struct Top<Content>: View where Content: View {
     }
     
     var body: some View {
-        VStack {
+        VStack(spacing: 0) {
             Spacer().frame(height: padding)
             content()
             Spacer()
@@ -277,7 +277,7 @@ struct Middle<Content>: View where Content: View {
     }
     
     var body: some View {
-        VStack {
+        VStack(spacing: 0) {
             Spacer().frame(height: padding)
             Spacer()
             content()
@@ -308,7 +308,7 @@ struct Bottom<Content>: View where Content: View {
     }
     
     var body: some View {
-        VStack {
+        VStack(spacing: 0) {
             Spacer().frame(height: padding)
             Spacer()
             content()
@@ -342,7 +342,7 @@ struct MiddleCentered<Content>: View where Content: View {
     }
     
     var body: some View {
-        VStack {
+        VStack(spacing: 0) {
             Spacer().frame(height: verticalPadding ?? padding)
             HStack {
                 Spacer().frame(width: horizontalPadding ?? padding)

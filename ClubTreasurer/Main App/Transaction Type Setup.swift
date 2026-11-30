@@ -49,7 +49,7 @@ struct TransTypeSetupView: View {
             selected.copy(from: TransType.masterData.first!)
         } else {
             // If it is not used in a line allocation go ahead and delete it
-            let isUsed = StatementLine.masterData.contains(where: {$0.transType == removeTransType})
+            let isUsed = MasterData.shared.statementLines.contains(where: {$0.transType == removeTransType})
             if !isUsed {
                 MessageBox.shared.show("This will delete the transaction type permanently. Are you sure you want to do this?", cancelText: "Cancel", okText: "Delete", okAction: {
                     if let transType = TransType.transType(id: removeTransType.transTypeId) {

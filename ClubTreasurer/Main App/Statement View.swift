@@ -13,97 +13,196 @@ struct StatementView: View {
     var newStatement: Bool
     @State var statement: Statement
     @Binding var path: NavigationPath
-    
+
+    @Namespace private var namespace
     var title: String = "Statement"
     @State var message: String = ""
     @State private var droppedFiles: [(filename: String, contents: String)] = []
     @State private var dropZoneEntered = false
     @State private var isImporting = false
-    @State private var bodyContentWidth: CGFloat?
+    @State private var bodyContentWidth: CGFloat = 0
+    @State private var scrollViewWidth: CGFloat = 0
+    @State private var datePickerPresented = false
+    @State private var selectedExpenseCode: ExpenseCode? = nil
+    @State private var showSearchValues = false
+    @State private var splitLine: StatementLine? = nil
     private let uttypes = [UTType.data]
     
     private let id = statementViewId
     
+    private var scrollbarWidth: CGFloat {
+        max(0, scrollViewWidth - bodyContentWidth)
+    }
     
-    let columns = [ GridItem(.fixed(150)), GridItem(.fixed(100)), GridItem(.flexible(minimum: 100)), GridItem(.fixed(100)), GridItem(.fixed(100)) ]
+    let columns = [ GridItem(.fixed(80)), GridItem(.fixed(70)), GridItem(.flexible(minimum: 100, maximum: 600), spacing: 8, alignment: .leading), GridItem(.fixed(70)), GridItem(.fixed(70)), GridItem(.fixed(90)), GridItem(.fixed(80)) ]
     
     var body: some View {
         StandardView("Statement", slideInId: id) {
             VStack(spacing: 0) {
                 Banner(title: Binding.constant((newStatement ? "New " : "") + title + (newStatement ? "" : " - \(statement.desc)")), backAction: backAction, leftTitle: true)
-                Spacer().frame(height: 10)
                 InsetView(title: "Details", color: Palette.alternate) {
-                    Middle {
-                        Leading(padding: 20) {
-                            Input(title: "Description", field: $statement.desc, message: $message, topSpace: 0, width: 400, cornerRadius: 10, inlineTitle: true, inlineTitleWidth: 100)
+                    VStack(spacing: 0) {
+                        Leading {
+                            Input(title: "Description", field: $statement.desc, message: $message, topSpace: 0, width: 400, minWidth: 200, cornerRadius: 10, inlineTitle: true, inlineTitleWidth: 120)
                                 .onChange(of: statement.desc, initial: true) { _, newValue in
                                     message = statement.saveMessage
                                 }
+                            Spacer().frame(width: 20)
+                            HStack {
+                                Spacer().frame(width: 10)
+                                VStack(spacing: 0) {
+                                    Spacer().frame(height: 14)
+                                    Button {
+                                        datePickerPresented.toggle()
+                                    } label: {
+                                        Display(title: "Statement Date", field: statement.statementDate.toString(format: "d MMMM yyyy"), width: 150, cornerRadius: 10, inlineTitle: true, inlineTitleWidth: 120)
+                                            .popover(isPresented: $datePickerPresented, attachmentAnchor: .rect(.bounds), arrowEdge: .bottom) {
+                                                DatePicker("", selection: $statement.statementDate, in: ...Date(), displayedComponents: .date)
+                                                    .focusEffectDisabled()
+                                                    .datePickerStyle(.graphical)
+                                                    .padding()
+                                                    .font(inputFont)
+                                                    .onChange(of: statement.statementDate) { _, newValue in
+                                                        statement.statementDate = Date.startOfDay(from: newValue)!
+                                                        datePickerPresented = false
+                                                    }
+                                                    .controlSize(.large)
+                                            }
+                                    }
+                                    .buttonStyle(.plain)
+                                }
+                            }
+                            .focusable(false)
                         }
-                        Spacer().frame(height: 8)
+                        Spacer().frame(height: 14) // To match the message
                     }
                 }
-                .frame(height: 90)
-                Spacer().frame(height: 10)
-                InsetView(title: "Statement Lines", color: Palette.alternate) {
-                    GeometryReader { geometry in
-                        let data = StatementLine.masterData.filter({$0.statement == statement})
-                        if message != "" || !data.isEmpty {
-                            VStack {
-                                HStack {
-                                    LazyVGrid(columns: columns, spacing: 0) {
-                                        Text("Date").frame(maxWidth: .infinity, alignment: .leading)
-                                        Text("Type").frame(maxWidth: .infinity, alignment: .leading)
-                                        Text("Description").frame(maxWidth: .infinity, alignment: .leading)
-                                        Text("Debit").frame(maxWidth: .infinity, alignment: .trailing)
-                                        Text("Credit").frame(maxWidth: .infinity, alignment: .trailing)
-                                    }
-                                    .frame(width: bodyContentWidth)
-                                    .font(defaultFont.bold())
-                                    .background(Palette.alternate.background)
-                                    .padding(.vertical, 8)
-                                    Spacer()
-                                }
-                                ScrollView {
-                                    LazyVGrid(columns: columns, spacing: 10, pinnedViews: [.sectionHeaders]) {
-                                        Section {
-                                            ForEach(data) { (line) in
-                                                Text(line.date!.toString())
-                                                    .frame(maxWidth: .infinity, alignment: .leading)
-                                                Text(line.transType?.code ?? "???")
-                                                    .frame(maxWidth: .infinity, alignment: .leading)
-                                                Text(line.text)
-                                                    .lineLimit(2)
-                                                    .frame(maxWidth: .infinity, alignment: .leading)
-                                                Text((line.drCr == .debit ? line.amount : 0).toString(places: 2, exact: true, blankIfZero: true))
-                                                    .frame(maxWidth: .infinity, alignment: .trailing)
-                                                Text((line.drCr == .credit ? line.amount : 0).toString(places: 2, exact: true, blankIfZero: true))
-                                                    .frame(maxWidth: .infinity, alignment: .trailing)
+                
+                let data = MasterData.shared.statementLines.filter { $0.statement == statement }
+                
+                if !data.isEmpty {
+                    InsetView(title: "Coding", color: Palette.tile) {
+                        VStack(spacing: 0) {
+                            Spacer().frame(height: 14) // To match the message
+                            Leading {
+                                ExpenseCodeView(expenseCode: $selectedExpenseCode, showSearchValues: $showSearchValues, width: 400, inlineTitleWidth: 120, namespace: namespace)
+                                Spacer().frame(width: 50)
+                                LeadingText("Choose code and apply to lines")
+                                    .lineLimit(2)
+                                    .frame(width: 150 + 120 + 25)
+                                    .font(inputFont)
+                            }
+                            Spacer().frame(height: 14) // To match the message
+                        }
+                    }
+                    .disabled(message != "")
+                    
+                    InsetView(title: "Statement Lines", color: Palette.alternate) {
+                        VStack(spacing: 0) {
+                            LazyVGrid(columns: columns, spacing: 0) {
+                                Text("Date")
+                                    .frame(maxWidth: .infinity, alignment: .center)
+                                Text("Type")
+                                    .frame(maxWidth: .infinity, alignment: .center)
+                                Text("Description")
+                                    .lineLimit(1)
+                                    .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
+                                Text("Debit")
+                                    .frame(maxWidth: .infinity, alignment: .trailing)
+                                Text("Credit")
+                                    .frame(maxWidth: .infinity, alignment: .trailing)
+                                Text("Allocated")
+                                    .frame(maxWidth: .infinity, alignment: .center)
+                                Text("Actions")
+                                    .frame(maxWidth: .infinity, alignment: .center)
+                            }
+                            .padding(.horizontal)
+                            .padding(.trailing, scrollbarWidth)
+                            .padding(.bottom, 8)
+                            .font(defaultFont.bold())
+                            .background(Palette.alternate.background)
+                            
+                            ScrollView {
+                                LazyVGrid(columns: columns, spacing: 10) {
+                                    ForEach(data) { line in
+                                        let allocations = MasterData.shared.lineAllocations.filter({$0.statementLine == line})
+                                        let allocationText = (allocations.isEmpty ? "" : (allocations.count > 1 ? "Split" : allocations.first?.expenseCode?.code ?? "ERROR"))
+                                        Group {
+                                            Text(line.date!.toString())
+                                                .frame(maxWidth: .infinity, alignment: .center)
+                                            Text(line.transType?.code ?? "???")
+                                                .frame(maxWidth: .infinity, alignment: .center)
+                                            Text(line.text.capitalized)
+                                                .lineLimit(2)
+                                                .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
+                                            Text((line.drCr == .debit ? line.amount : 0).toString(places: 2, exact: true, blankIfZero: true))
+                                                .frame(maxWidth: .infinity, alignment: .trailing)
+                                            Text((line.drCr == .credit ? line.amount : 0).toString(places: 2, exact: true, blankIfZero: true))
+                                                .frame(maxWidth: .infinity, alignment: .trailing)
+                                            Text(allocationText)
+                                                .frame(maxWidth: .infinity, alignment: .center)
+                                                .foregroundColor(Palette.alternate.textColor(allocations.count > 1 ? .strong : .theme))
+                                            HStack {
+                                                HStack {
+                                                    if !allocations.isEmpty {
+                                                        remove(line: line, allocations: allocations)
+                                                    }
+                                                }
+                                                .frame(width: 30)
+                                                split(line: line, allocations: allocations)
                                             }
                                         }
-                                    }
-                                    .font(defaultFont)
-                                    .onGeometryChange(for: CGFloat.self) { proxy in
-                                        proxy.size.width
-                                    } action: { newWidth in
-                                        bodyContentWidth = newWidth
+                                        .onTapGesture {
+                                            replaceAllocation(line: line, expenseCode: selectedExpenseCode)
+                                        }
                                     }
                                 }
-                                .clipped()
+                                .padding(.horizontal)
+                                .font(inputFont)
+                                .onGeometryChange(for: CGFloat.self) { proxy in
+                                    proxy.size.width
+                                } action: { newWidth in
+                                    bodyContentWidth = newWidth
+                                }
+                            }
+                            .onGeometryChange(for: CGFloat.self) { proxy in
+                                proxy.size.width
+                            } action: { newWidth in
+                                scrollViewWidth = newWidth
+                            }
+                        }
+                        .frame(minWidth: 0, maxWidth: .infinity, maxHeight: .infinity)
+                        .background(Palette.alternate.background)
+                    }
+                    .frame(maxHeight: .infinity)
+                    .disabled(message != "")
+                } else {
+                    InsetView(title: "Statement Lines", color: Palette.alternate) {
+                        if message == "" {
+                            dropZone
+                        } else {
+                            VStack(spacing: 0) {
+                                HStack {
+                                    Spacer()
+                                }
                                 Spacer()
                             }
-                            .background(Palette.alternate.background)
-                            .frame(minWidth: geometry.size.width)
-                        } else {
-                            dropZone
                         }
                     }
+                    .frame(maxHeight: .infinity)
+                    .disabled(message != "")
                 }
-                .disabled(message != "")
                 Spacer().frame(height: 10)
             }
         }
-        .navigationBarBackButtonHidden(true)
+        .sheet(item: $splitLine, onDismiss: { }) { line in
+            LineSplitView(line: line)
+        }
+        .onTapGesture {
+            showSearchValues = false
+        }
+        // Autocomplete window for expense code search
+        ExpenseCodeResultsView(selectedExpenseCode: $selectedExpenseCode, showSearchValues: $showSearchValues, namespace: namespace, showRows: 6, width: 400)
     }
     
     var dropZone: some View {
@@ -151,6 +250,37 @@ struct StatementView: View {
         }
     }
     
+    func remove(line: StatementLine, allocations: [LineAllocation]) -> some View {
+        Button {
+            for allocation in allocations {
+                allocation.remove()
+            }
+        } label: {
+            Image(systemName: "trash.fill").foregroundColor(Palette.alternate.themeText)
+        }
+        
+    }
+    
+    func split(line: StatementLine, allocations: [LineAllocation]) -> some View {
+        Button {
+            splitLine = line
+        } label: {
+            Image(systemName: "list.bullet").foregroundColor(Palette.alternate.themeText)
+        }
+    }
+    
+    func replaceAllocation(line: StatementLine, expenseCode: ExpenseCode?) {
+        if let expenseCode = expenseCode, expenseCode.code != "" {
+            let existing = MasterData.shared.lineAllocations.filter({$0.statementLine == line})
+            MessageBox.shared.show("This line is already allocated.\n\nAre you sure you want to overwrite these allocations", if: !existing.isEmpty, cancelText: "Cancel", okText: "Overwrite", okDestructive: true, okAction: {
+                for existingLine in existing {
+                    existingLine.remove()
+                }
+                LineAllocation(statementLine: line, expenseCode: expenseCode, drCr: line.drCr, amount: line.amount, notes: "", sequence: 1).insert()
+            })
+        }
+    }
+    
     func backAction()->(Bool) {
         if message != "" {
             if newStatement {
@@ -168,5 +298,368 @@ struct StatementView: View {
             statement.save()
             return true
         }
+    }
+}
+
+struct LineSplitView: View {
+    var line: StatementLine
+    @State var original: [LineAllocation] = []
+    @State var allocations: [LineAllocation] = []
+    @State var selected: LineAllocation? = nil
+    private var total: Float {
+        allocations.reduce(0) {$0 + $1.amount}
+    }
+    
+    var body: some View {
+        PopupStandardView("Line Split") {
+            
+            VStack(spacing: 0) {
+                
+                Banner(title: Binding.constant("Split Line Allocation"), alternateStyle: true, alternateColor: false, height: 50, backAction: backAction, leftTitle: true)
+                
+                Spacer().frame(height: 30)
+                Display(title: "Total \(line.drCr.string) amount", field: line.amount.toString(places: 2, exact: true))
+                Spacer().frame(height: 20)
+                Display(title: "Outstanding amount", field: (line.amount - total).toString(places: 2, exact: true))
+                    .id(total)
+                Spacer().frame(height: 30)
+                
+                let columns = [ GridItem(.fixed(70)),GridItem(.flexible(minimum: 100)), GridItem(.fixed(70)), GridItem(.fixed(70)), GridItem(.fixed(80)) ]
+                LazyVGrid(columns: columns, spacing: 5) {
+                    Text("Code")
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    Text("Description")
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    Text("Debit")
+                        .frame(maxWidth: .infinity, alignment: .trailing)
+                    Text("Credit")
+                        .frame(maxWidth: .infinity, alignment: .trailing)
+                    Text("Actions")
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .padding(.horizontal)
+                .font(inputTitleFont.bold())
+                ScrollView {
+                    LazyVGrid(columns: columns, spacing: 5) {
+                        ForEach(allocations, id: \.self) { allocation in
+                            Group {
+                                Text(allocation.expenseCode!.code)
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                                Text(allocation.expenseCode!.desc)
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                                Text(allocation.drCr == .debit ? allocation.amount.toString(places: 2, exact: true, blankIfZero: true) : "")
+                                    .frame(maxWidth: .infinity, alignment: .trailing)
+                                Text(allocation.drCr == .credit ? allocation.amount.toString(places: 2, exact: true, blankIfZero: true) : "")
+                                    .frame(maxWidth: .infinity, alignment: .trailing)
+                                Leading {
+                                    Spacer().frame(width: 10)
+                                    insert(before: allocation)
+                                    Spacer().frame(width: 10)
+                                    remove(allocation: allocation)
+                                }
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                            }
+                            .onTapGesture {
+                                selected = allocation
+                            }
+                        }
+                    }
+                    .padding(.horizontal)
+                    .font(inputFont)
+                    LazyVGrid(columns: columns, spacing: 5) {
+                        Group {
+                            Text("")
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                            Text("")
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                            Text("")
+                                .frame(maxWidth: .infinity, alignment: .trailing)
+                            Text("")
+                                .frame(maxWidth: .infinity, alignment: .trailing)
+                            Leading {
+                                Spacer().frame(width: 10)
+                                insert(before: nil)
+                            }
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                        }
+                    }
+                    .padding(.horizontal)
+                    .font(inputFont)
+                }
+                .background(Palette.background.background)
+            }
+        }
+        .background(Palette.alternate.background)
+        .frame(width: 600, height: 400)
+        .onAppear {
+            original = MasterData.shared.lineAllocations.filter({$0.statementLine == line})
+            // Make a copy of all the allocations
+            allocations = []
+            for allocation in original {
+                let new = LineAllocation()
+                new.copy(from: allocation, copyMO: false)
+                allocations.append(new)
+            }
+            if allocations.count == 1 && allocations[0].drCr == line.drCr &&  allocations[0].amount == line.amount {
+                // selected = currentAllocations[0]
+            }
+        }
+        .sheet(item: $selected, onDismiss: {
+            // Remove any incomplete
+            allocations.removeAll(where: {$0.expenseCode == nil || $0.expenseCode!.code == "" || $0.amount == 0 })
+        }) { selected in
+            AllocationView(allocation: selected)
+        }
+        .focusEffectDisabled()
+    }
+
+    
+    func remove(allocation: LineAllocation) -> some View {
+        Button {
+            if let index = allocations.firstIndex(where: {$0 == allocation}) {
+                allocations.remove(at: index)
+            }
+        } label: {
+            Image(systemName: "minus").foregroundColor(Palette.alternate.themeText)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+    
+    func insert(before: LineAllocation?) -> some View {
+        Button {
+            let index = allocations.firstIndex(where: {$0 == before}) ?? allocations.endIndex
+            let new = LineAllocation(statementLine: line, expenseCode: ExpenseCode(code: "", desc: "Click to select expense code"), notes: "")
+            allocations.insert(new, at: index)
+            selected = new
+        } label: {
+            Image(systemName: "plus").foregroundColor(Palette.alternate.themeText)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+    
+    func backAction()->(Bool) {
+        // Remove old state
+        for allocation in original {
+            allocation.remove()
+        }
+        // Insert new
+        for allocation in allocations {
+            allocation.save()
+        }
+        return true
+    }
+}
+
+struct AllocationView: View {
+    @Environment(\.dismiss) var dismiss
+    @Bindable var allocation: LineAllocation
+    @Namespace private var namespace
+    
+    @State var showSearchValues: Bool = false
+    
+    var body: some View {
+        
+        PopupStandardView("Line Split", slideInId: UUID(), debugLines: 50, debugLineSpacing: 10) {
+            ZStack {
+                VStack(spacing: 0) {
+                    
+                    Banner(title: Binding.constant("Allocation"), alternateStyle: true, alternateColor: false, height: 50, backAction: backAction, leftTitle: true)
+                    
+                    Spacer().frame(height: 30)
+                    
+                    ExpenseCodeView(expenseCode: $allocation.expenseCode, showSearchValues: $showSearchValues, width: 350, inlineTitleWidth: 110, namespace: namespace)
+                    
+                    Spacer().frame(height: 20)
+                    
+                    HStack {
+                        HStack {
+                            Spacer().frame(width: 8)
+                            Text("Allocation type")
+                            Spacer()
+                        }.frame(width: 123)
+                        Picker("", selection: $allocation.drCr) {
+                            Text("Debit").tag(DebitCreditType.debit)
+                            Text("Credit").tag(DebitCreditType.credit)
+                        }
+                        .pickerStyle(.segmented)
+                        .frame(width: 100, height: 40)
+                        Spacer()
+                    }
+                    
+                    Spacer().frame(height: 20)
+                    
+                    HStack {
+                        InputFloat(title: "Amount", field: $allocation.amount, width: 100, places: 2, maxCharacters: 10, inlineTitle: true, inlineTitleWidth: 110)
+                        Spacer()
+                    }
+                    
+                    Spacer().frame(height: 20)
+                    
+                    Leading {
+                        Input(title: "Notes", field: $allocation.notes, width: 362, minWidth: 200, inlineTitle: true, inlineTitleWidth: 110)
+                    }
+                    
+                    Spacer()
+                    
+                }
+                .background(Palette.alternate.background)
+                
+                ExpenseCodeResultsView(selectedExpenseCode: $allocation.expenseCode, showSearchValues: $showSearchValues, namespace: namespace, width: 350)
+            }
+            .onTapGesture {
+                showSearchValues = false
+            }
+        }
+        .frame(width: 500, height: 300)
+    }
+    
+    func backAction()->(Bool) {
+        if (allocation.expenseCode?.code ?? "") == "" || allocation.amount == 0 {
+                MessageBox.shared.show("The expense code must be non-blank and the amount must be non-zero.\n\nEither press Re-edit to correct the data, or press Cancel to undo any changes.", cancelText: "Re-edit", okText: "Cancel", okAction: {
+                    dismiss()
+                })
+            return false
+        } else {
+            return true
+        }
+    }
+}
+
+struct ExpenseCodeView : View {
+    @Binding var expenseCode : ExpenseCode?
+    @Binding var showSearchValues: Bool
+    var width: CGFloat
+    var inlineTitleWidth: CGFloat
+    var namespace: Namespace.ID
+    
+    var body: some View {
+        HStack {
+            HStack {
+                HStack {
+                    Spacer().frame(width: 8)
+                    Text("Expense Code")
+                    Spacer()
+                }
+                .frame(width: inlineTitleWidth)
+                Spacer().frame(width: 14)
+                HStack {
+                    HStack {
+                        Spacer().frame(width: 11)
+                        Text(expenseCode?.code ?? "")
+                        Spacer()
+                    }
+                    .frame(width: 80)
+                    Text(expenseCode?.desc ?? "Click to select expense code")
+                        .foregroundColor(Palette.input.textColor((expenseCode?.code ?? "") == "" ? .faint : .theme))
+                    Spacer()
+                }
+                .frame(width: width)
+                .frame(height: 30)
+                .background(Palette.input.background)
+                .cornerRadius(10)
+                .contentShape(Rectangle())
+                .onTapGesture {
+                    showSearchValues.toggle()
+                }
+                //.matchedGeometryEffect(id: "ControlSize", in: namespace, properties: .size, isSource: true)
+                .matchedGeometryEffect(id: "ControlBottom", in: namespace, properties: .position, anchor: .bottom, isSource: true)
+            }
+            Spacer()
+        }
+        .frame(width: width + inlineTitleWidth + 14)
+        .id(expenseCode)
+    }
+}
+
+struct ExpenseCodeResultsView : View {
+    @Binding var selectedExpenseCode : ExpenseCode?
+    @Binding var showSearchValues: Bool
+    var namespace: Namespace.ID
+    var showRows: Int = 6
+    var width: CGFloat = 400
+    
+    var body: some View {
+        
+        if showSearchValues {
+            let data = MasterData.shared.expenseCodes
+            HStack {
+                Spacer().frame(width: 10)
+                VStack(spacing: 0) {
+                    ScrollView {
+                        VStack(spacing: 0) {
+                            ForEach(data, id: \.id) { expenseCode in
+                                let color = expenseCode == selectedExpenseCode ? Palette.autoCompleteSelected : Palette.autoComplete
+                                VStack(spacing: 0) {
+                                    Spacer()
+                                    HStack {
+                                        Spacer().frame(width: 10)
+                                        Text(expenseCode.code)
+                                            .frame(width: 50)
+                                        Spacer().frame(width: 10)
+                                        Text(expenseCode.desc)
+                                            .foregroundColor(Palette.alternate.themeText)
+                                        Spacer()
+                                    }
+                                    Spacer()
+                                }
+                                .contentShape(Rectangle())
+                                .onTapGesture {
+                                    selectedExpenseCode = expenseCode
+                                    showSearchValues = false
+                                }
+                                .frame(height: 25)
+                                .background(color.background)
+                                .foregroundColor(color.text)
+                            }
+                        }
+                    }
+                }
+                .background(Palette.subtle.background)
+                .clipShape(.rect(topLeadingRadius: 0, bottomLeadingRadius: 10, bottomTrailingRadius: 10, topTrailingRadius: 0)
+                )
+                .overlay(OpenTopRoundedBorder(cornerRadius: 10).stroke(.gray, lineWidth: 2))
+                Spacer().frame(width: 4)
+            }
+            .frame(width: width)
+            .frame(height: CGFloat(min(showRows, data.count) * 25))
+            .zIndex(99)
+            //.matchedGeometryEffect(id: "ControlSize", in: namespace, properties: .size, isSource: false)
+            .matchedGeometryEffect(id: "ControlBottom", in: namespace, properties: .position, anchor: .top, isSource: false)
+        }
+    }
+}
+
+struct OpenTopRoundedBorder: Shape {
+    var cornerRadius: CGFloat = 16
+
+    func path(in rect: CGRect) -> Path {
+        var path = Path()
+        
+        // Start at top-left
+        path.move(to: CGPoint(x: rect.minX, y: rect.minY))
+        // Down to bottom-left corner start, then arc around bottom-left
+        path.addLine(to: CGPoint(x: rect.minX, y: rect.maxY - cornerRadius))
+        path.addArc(
+            center: CGPoint(x: rect.minX + cornerRadius, y: rect.maxY - cornerRadius),
+            radius: cornerRadius,
+            startAngle: .degrees(180),
+            endAngle: .degrees(90),
+            clockwise: true
+        )
+        // Across bottom, then arc around bottom-right
+        path.addLine(to: CGPoint(x: rect.maxX - cornerRadius, y: rect.maxY))
+        path.addArc(
+            center: CGPoint(x: rect.maxX - cornerRadius, y: rect.maxY - cornerRadius),
+            radius: cornerRadius,
+            startAngle: .degrees(90),
+            endAngle: .degrees(0),
+            clockwise: true
+        )
+        // Up to top-right (do NOT call closeSubpath())
+        path.addLine(to: CGPoint(x: rect.maxX, y: rect.minY))
+        
+        return path
     }
 }

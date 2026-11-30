@@ -233,7 +233,7 @@ public protocol DataStoreProtocol: AnyObject {
 
 extension DataStoreProtocol where Self: ViewModel {
     
-    public func insert(viewModel: DataModel) {
+    public func insert(viewModel: DataModel, action: (ViewModel)->()) {
         assert(viewModel.isNew, "Cannot insert \(viewModel.entity?.name ?? "Entity") which already has a managed object")
         assert(!viewModel.exists, "\(viewModel.entity?.name ?? "Entity") already exists and cannot be created")
         viewModel.beforeInsert()
@@ -242,23 +242,21 @@ extension DataStoreProtocol where Self: ViewModel {
             viewModel.managedObject = newMO
             viewModel.updateMO()
             
-            Self.masterData.append(viewModel)
+            action(viewModel)
         }
     }
     
-    public func remove(viewModel: DataModel) {
+    public func remove(viewModel: DataModel, action: (ViewModel)->()) {
         assert(!viewModel.isNew, "Cannot remove \(viewModel.entity?.name ?? "Entity") which doesn't already have a managed object")
         assert(viewModel.exists, "\(viewModel.entity?.name ?? "Entity") does not exist and cannot be deleted")
         viewModel.beforeRemove()
         CoreData.update {
-            if let index = Self.masterData.firstIndex(where: {$0.id == viewModel.id}) {
-                Self.masterData.remove(at: index)
-            }
+            action(viewModel)
             CoreData.context.delete(viewModel.managedObject!)
         }
     }
     
-    public func save(viewModel: DataModel) {
+    public func save(viewModel: DataModel, action: (ViewModel)->()) {
         assert(!viewModel.isNew, "Cannot save \(viewModel.entity?.name ?? "Entity") which doesn't already have a managed object")
         assert(viewModel.exists, "\(viewModel.entity?.name ?? "Entity") does not exist and cannot be updated")
         viewModel.beforeSave()
@@ -266,9 +264,7 @@ extension DataStoreProtocol where Self: ViewModel {
             CoreData.update {
                 viewModel.updateMO()
             }
-            if let index = Self.masterData.firstIndex(where: {$0.id == viewModel.id}) {
-                Self.masterData[index] = viewModel
-            }
+            action(viewModel)
         }
     }
 }

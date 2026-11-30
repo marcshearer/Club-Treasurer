@@ -11,6 +11,9 @@ struct InsetView <Content>: View where Content: View {
     var title: String?
     var color: PaletteColor
     var font: Font
+    var padding: CGFloat = 10
+    var topPadding: CGFloat?
+    var bottomPadding: CGFloat?
     var content: Content
 
     init(title: String? = nil, color: PaletteColor = Palette.inset, font: Font = .body, @ViewBuilder content: ()->Content) {
@@ -24,7 +27,7 @@ struct InsetView <Content>: View where Content: View {
         VStack(spacing: 0) {
             Spacer().frame(height: 10)
             if let title = title {
-                VStack {
+                VStack(spacing: 0) {
                     HStack {
                         Spacer().frame(width: 20)
                         Text(title.uppercased()).foregroundColor(Palette.alternate.faintText)
@@ -36,13 +39,14 @@ struct InsetView <Content>: View where Content: View {
             HStack {
                 Spacer().frame(width: 10)
                 VStack(spacing: 0) {
-                    Spacer().frame(height: 8)
                     HStack {
                         Spacer().frame(width: 5)
                         content
                         Spacer().frame(width: 5)
                     }
                 }
+                .padding(.top, topPadding ?? padding)
+                .padding(.bottom, bottomPadding ?? padding)
                 .background(color.background)
                 .cornerRadius(10)
                 Spacer()
