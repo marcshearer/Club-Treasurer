@@ -25,7 +25,7 @@ public class Model {
     }
 }
 
-@objcMembers public class ViewModel: ViewModelProtocol {
+@objcMembers public class ViewModel: NSObject, ViewModelProtocol {
     
     public var entity: Entity? = nil
     public var id: UUID { fatalError("Must be overridden") }
@@ -58,6 +58,10 @@ public class Model {
     
     public var isNew: Bool {
         return self.managedObject == nil
+    }
+    
+    @objc dynamic public func saveMessage(name: String) -> String {
+        fatalError("Must be overridden")
     }
         
     var changed: Bool {
@@ -191,13 +195,13 @@ public class Model {
         }
     }
     
-    public func value(forKey key: String) -> Any? {
+    override public func value(forKey key: String) -> Any? {
         switch key {
             default : fatalError("Unknown property '\(key)'")
         }
     }
     
-    public func setValue(_ value: Any?, forKey key: String) {
+    override public func setValue(_ value: Any?, forKey key: String) {
         switch key {
         default : fatalError("Unknown property '\(key)'")
         }
@@ -207,11 +211,11 @@ public class Model {
         fatalError("Must be overridden")
     }
 
-    public var description: String {
+    override public var description: String {
         "ViewModel base instance"
     }
     
-    public var debugDescription: String {
+    override public var debugDescription: String {
         self.description
     }
 }

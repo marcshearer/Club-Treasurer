@@ -41,7 +41,7 @@ struct BankAccountView: View {
                         newStatementTileView()
                         ScrollView {
                             LazyVStack {
-                                let data = MasterData.shared.statements.filter({$0.bankAccount == bankAccount})
+                                let data = bankAccount.statements
                                 ForEach(data) { (statement) in
                                     statementTileView(selectedStatement: statement)
                                 }
@@ -93,7 +93,27 @@ struct BankAccountView: View {
     func statementTileView(selectedStatement: Statement) -> some View {
         return ListTileView(color: Palette.tile) {
             HStack {
-                Text(selectedStatement.desc)
+                LeadingText(selectedStatement.desc)
+                    .frame(width: 300)
+                Spacer().frame(width: 30)
+                Text(selectedStatement.statementDate.toString(format: "d MMMM YYYY"))
+                    .frame(minWidth: 100, maxWidth: 200)
+                Spacer().frame(width: 30)
+                Text(selectedStatement.status)
+                    .foregroundColor(Palette.tile.themeText)
+                Spacer()
+                Trailing {
+                    Button {
+                        MessageBox.shared.show("This will delete the statement and all statement detail\n\nAre you sure you want to do this?", cancelText: "Cancel", okText: "Delete", okAction: {
+                            selectedStatement.cascadeDelete()
+                        })
+                    } label: {
+                        Image(systemName: "trash.circle.fill")
+                            .font(.system(size: 30))
+                            .foregroundColor(Palette.tile.contrastText)
+                    }
+                }
+                Spacer().frame(width: 30)
             }
         }
         .onTapGesture {

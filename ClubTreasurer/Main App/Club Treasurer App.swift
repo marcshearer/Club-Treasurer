@@ -20,6 +20,7 @@ struct MyScene: Scene {
     var body: some Scene {
         WindowGroup {
                 RootView()
+                .focusEffectDisabled(true)
                 .frame(minWidth: 800, maxWidth: .infinity, minHeight: 600, maxHeight: .infinity)
 #if os(macOS)
                 .background(TitleBarZoomMonitor().frame(width: 0, height: 0))

@@ -86,6 +86,7 @@ struct Banner: View {
                             if MyApp.format != .phone || isLandscape || (optionMode != .buttons && optionMode != .both) {
                                 Spacer().frame(width: 12)
                                 titleText
+                                    .id(title)
                                 .onTapGesture {
                                     backPressed()
                                 }

@@ -58,6 +58,7 @@
               "kind": "group",
               "name": "Utilities",
               "children": [
+                { "path": "Debug Utilities.swift", "target-membership": [ "ClubTreasurer/compile-sources" ] },
                 { "path": "Object Model.swift", "target-membership": [ "ClubTreasurer/compile-sources" ] },
                 { "path": "Version.swift", "target-membership": [ "ClubTreasurer/compile-sources" ] },
                 { "path": "Drop Delegate.swift", "target-membership": [ "ClubTreasurer/compile-sources" ] },
@@ -90,6 +91,7 @@
                 { "path": "Undo Handler.swift", "target-membership": [ "ClubTreasurer/compile-sources" ] },
                 { "path": "Custom Button.swift", "target-membership": [ "ClubTreasurer/compile-sources" ] },
                 { "path": "Overlap Button.swift", "target-membership": [ "ClubTreasurer/compile-sources" ] },
+                { "path": "Open Top Rounded Border.swift", "target-membership": [ "ClubTreasurer/compile-sources" ] },
               ],
             }, {
               "kind": "group",
@@ -106,6 +108,9 @@
               "kind": "group",
               "name": "Data overrides",
               "children": [
+                { "path": "Bank Account Extension.swift", "target-membership": [ "ClubTreasurer/compile-sources" ] },
+                { "path": "Statement.swift", "target-membership": [ "ClubTreasurer/compile-sources" ] },
+                { "path": "Statement Line Extension.swift", "target-membership": [ "ClubTreasurer/compile-sources" ] },
                 { "path": "Line Allocation Extension.swift", "target-membership": [ "ClubTreasurer/compile-sources" ] },
                 { "path": "DefaultData.swift", "target-membership": [ "ClubTreasurer/compile-sources" ] },
               ],

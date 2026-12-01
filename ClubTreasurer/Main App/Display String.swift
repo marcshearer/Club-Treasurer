@@ -21,6 +21,7 @@ struct Display : View {
     var color: PaletteColor = Palette.input
     var textType: ThemeTextType = .normal
     var messageTextType: ThemeTextType = .contrast
+    var titleTextType: ThemeTextType = .normal
     var cornerRadius: CGFloat = 10
     var multiLine: Bool = false
     var inlineTitle: Bool = true
@@ -49,6 +50,7 @@ struct Display : View {
                             VStack(spacing: 0) {
                                 Spacer().frame(height: 4)
                                 Text(title!)
+                                    .foregroundColor(color.textColor(titleTextType))
                                 Spacer().frame(height: 4)
                             }
                             Spacer()

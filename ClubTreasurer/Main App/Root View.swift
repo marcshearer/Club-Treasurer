@@ -97,11 +97,32 @@ struct RootView : View {
     func bankAccountTileView(selectedBankAccount: BankAccount) -> some View {
         return ListTileView(color: Palette.tile) {
             HStack {
-                Text(selectedBankAccount.desc)
+                LeadingText(selectedBankAccount.desc)
+                    .frame(width: 300)
+                Spacer().frame(width: 30)
+                Text(selectedBankAccount.status)
+                    .foregroundColor(Palette.tile.themeText)
+                Spacer()
+                Trailing {
+                    Button {
+                        MessageBox.shared.show("This will delete the bank account and all statement detail\n\nAre you sure you want to do this?", cancelText: "Cancel", okText: "Delete", okAction: {
+                            selectedBankAccount.cascadeDelete()
+                        })
+                    } label: {
+                        Image(systemName: "trash.circle.fill")
+                            .font(.system(size: 30))
+                            .foregroundColor(Palette.tile.contrastText)
+                    }
+                }
+                Spacer().frame(width: 30)
             }
         }
         .onTapGesture {
             path.append(Destination.bankAccount(bankAccount: selectedBankAccount))
         }
+    }
+    
+    func deleteBankAccount() {
+        
     }
 }

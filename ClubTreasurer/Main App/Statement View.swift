@@ -15,7 +15,6 @@ struct StatementView: View {
     @Binding var path: NavigationPath
 
     @Namespace private var namespace
-    var title: String = "Statement"
     @State var message: String = ""
     @State private var droppedFiles: [(filename: String, contents: String)] = []
     @State private var dropZoneEntered = false
@@ -25,8 +24,10 @@ struct StatementView: View {
     @State private var datePickerPresented = false
     @State private var selectedExpenseCode: ExpenseCode? = nil
     @State private var showSearchValues = false
-    @State private var splitLine: StatementLine? = nil
+    @State private var splitLine: StatementLineExtension? = nil
     private let uttypes = [UTType.data]
+    @State private var status: String = ""
+    @State private var data: [StatementLineExtension] = []
     
     private let id = statementViewId
     
@@ -34,18 +35,26 @@ struct StatementView: View {
         max(0, scrollViewWidth - bodyContentWidth)
     }
     
+    private var title: Binding<String> {
+        Binding {
+            statement.desc == "" ? (statement.isNew ? "New Statement" : "Untitled Statement") : statement.desc + " - \(status)"
+        } set: { _ in
+        }
+    }
+    
     let columns = [ GridItem(.fixed(80)), GridItem(.fixed(70)), GridItem(.flexible(minimum: 100, maximum: 600), spacing: 8, alignment: .leading), GridItem(.fixed(70)), GridItem(.fixed(70)), GridItem(.fixed(90)), GridItem(.fixed(80)) ]
     
     var body: some View {
         StandardView("Statement", slideInId: id) {
             VStack(spacing: 0) {
-                Banner(title: Binding.constant((newStatement ? "New " : "") + title + (newStatement ? "" : " - \(statement.desc)")), backAction: backAction, leftTitle: true)
+                Banner(title: title, backAction: backAction, leftTitle: true)
                 InsetView(title: "Details", color: Palette.alternate) {
                     VStack(spacing: 0) {
                         Leading {
                             Input(title: "Description", field: $statement.desc, message: $message, topSpace: 0, width: 400, minWidth: 200, cornerRadius: 10, inlineTitle: true, inlineTitleWidth: 120)
                                 .onChange(of: statement.desc, initial: true) { _, newValue in
                                     message = statement.saveMessage
+                                    onChange()
                                 }
                             Spacer().frame(width: 20)
                             HStack {
@@ -56,6 +65,7 @@ struct StatementView: View {
                                         datePickerPresented.toggle()
                                     } label: {
                                         Display(title: "Statement Date", field: statement.statementDate.toString(format: "d MMMM yyyy"), width: 150, cornerRadius: 10, inlineTitle: true, inlineTitleWidth: 120)
+                                            .id(statement.statementDate)
                                             .popover(isPresented: $datePickerPresented, attachmentAnchor: .rect(.bounds), arrowEdge: .bottom) {
                                                 DatePicker("", selection: $statement.statementDate, in: ...Date(), displayedComponents: .date)
                                                     .focusEffectDisabled()
@@ -77,8 +87,6 @@ struct StatementView: View {
                         Spacer().frame(height: 14) // To match the message
                     }
                 }
-                
-                let data = MasterData.shared.statementLines.filter { $0.statement == statement }
                 
                 if !data.isEmpty {
                     InsetView(title: "Coding", color: Palette.tile) {
@@ -125,8 +133,9 @@ struct StatementView: View {
                             ScrollView {
                                 LazyVGrid(columns: columns, spacing: 10) {
                                     ForEach(data) { line in
-                                        let allocations = MasterData.shared.lineAllocations.filter({$0.statementLine == line})
-                                        let allocationText = (allocations.isEmpty ? "" : (allocations.count > 1 ? "Split" : allocations.first?.expenseCode?.code ?? "ERROR"))
+                                        let allocations = line.allocations
+                                        let allocationBalance = (line.amount * line.drCr.mult) - (allocations.reduce(0) {($0 + ($1.amount * $1.drCr.mult)) })
+                                        let allocationText = (allocations.isEmpty ? "" : (allocationBalance != 0 ? "Partial" : (allocations.count == 1 ? allocations.first?.expenseCode?.code ?? "ERROR" : "Split")))
                                         Group {
                                             Text(line.date!.toString())
                                                 .frame(maxWidth: .infinity, alignment: .center)
@@ -141,17 +150,17 @@ struct StatementView: View {
                                                 .frame(maxWidth: .infinity, alignment: .trailing)
                                             Text(allocationText)
                                                 .frame(maxWidth: .infinity, alignment: .center)
-                                                .foregroundColor(Palette.alternate.textColor(allocations.count > 1 ? .strong : .theme))
+                                                .foregroundColor(Palette.alternate.textColor(allocationText == "Partial" ? .strong : .theme))
                                             HStack {
-                                                HStack {
-                                                    if !allocations.isEmpty {
-                                                        remove(line: line, allocations: allocations)
-                                                    }
-                                                }
-                                                .frame(width: 30)
+                                                Spacer().frame(width: 20)
                                                 split(line: line, allocations: allocations)
+                                                if !allocations.isEmpty {
+                                                    remove(line: line, allocations: allocations)
+                                                }
+                                                Spacer()
                                             }
                                         }
+                                        .contentShape(Rectangle())
                                         .onTapGesture {
                                             replaceAllocation(line: line, expenseCode: selectedExpenseCode)
                                         }
@@ -194,6 +203,9 @@ struct StatementView: View {
                 }
                 Spacer().frame(height: 10)
             }
+            .onAppear {
+                updateData()
+            }
         }
         .sheet(item: $splitLine, onDismiss: { }) { line in
             LineSplitView(line: line)
@@ -203,6 +215,28 @@ struct StatementView: View {
         }
         // Autocomplete window for expense code search
         ExpenseCodeResultsView(selectedExpenseCode: $selectedExpenseCode, showSearchValues: $showSearchValues, namespace: namespace, showRows: 6, width: 300)
+    }
+    
+    func updateData() {
+        data = statement.statementLines.map{StatementLineExtension($0, onChange: onChange)}.filter { $0.statement == statement }
+        onChange()
+    }
+    
+    func onChange() {
+        let allocated = data.map{$0.allocated}
+        if statement.saveMessage != "" {
+            status = "Invalid"
+        } else if allocated.isEmpty {
+            status = "Not imported"
+        } else if allocated.contains(false) {
+            if allocated.contains(true) {
+                status = "Partially allocated"
+            } else {
+                status = "Unallocated"
+            }
+        } else {
+            status = "Fully Allocated"
+        }
     }
     
     var dropZone: some View {
@@ -243,6 +277,7 @@ struct StatementView: View {
                     } else {
                         isImporting = true
                         ImportBankOfScotland.importStatementLines(droppedFiles.first!.contents, statement: statement)
+                        updateData()
                     }
                     droppedFiles = []
                 }
@@ -250,7 +285,7 @@ struct StatementView: View {
         }
     }
     
-    func remove(line: StatementLine, allocations: [LineAllocation]) -> some View {
+    func remove(line: StatementLineExtension, allocations: [LineAllocation]) -> some View {
         Button {
             for allocation in allocations {
                 allocation.remove()
@@ -261,22 +296,23 @@ struct StatementView: View {
         
     }
     
-    func split(line: StatementLine, allocations: [LineAllocation]) -> some View {
+    func split(line: StatementLineExtension, allocations: [LineAllocation]) -> some View {
         Button {
             splitLine = line
         } label: {
-            Image(systemName: "list.bullet").foregroundColor(Palette.alternate.themeText)
+            Image(systemName: "square.and.pencil").foregroundColor(Palette.alternate.themeText)
         }
     }
     
-    func replaceAllocation(line: StatementLine, expenseCode: ExpenseCode?) {
+    func replaceAllocation(line: StatementLineExtension, expenseCode: ExpenseCode?) {
         if let expenseCode = expenseCode, expenseCode.code != "" {
-            let existing = MasterData.shared.lineAllocations.filter({$0.statementLine == line})
+            let existing = MasterData.shared.lineAllocations.filter({$0.statementLine! == line})
             MessageBox.shared.show("This line is already allocated.\n\nAre you sure you want to overwrite these allocations", if: !existing.isEmpty, cancelText: "Cancel", okText: "Overwrite", okDestructive: true, okAction: {
                 for existingLine in existing {
                     existingLine.remove()
                 }
-                LineAllocation(statementLine: line, expenseCode: expenseCode, drCr: line.drCr, amount: line.amount, notes: "", sequence: 1).insert()
+                LineAllocation(statementLine: line.line, expenseCode: expenseCode, drCr: line.drCr, amount: line.amount, notes: "", sequence: 1).insert()
+                line.updateAllocated()
             })
         }
     }
@@ -302,12 +338,12 @@ struct StatementView: View {
 }
 
 struct LineSplitView: View {
-    var line: StatementLine
+    var line: StatementLineExtension
     @State var original: [LineAllocation] = []
     @State var allocations: [LineAllocation] = []
     @State var selected: LineAllocation? = nil
     private var total: Float {
-        allocations.reduce(0) {$0 + $1.amount}
+        allocations.reduce(0) {($0 + ($1.amount * $1.drCr.mult)) }
     }
     
     var body: some View {
@@ -318,10 +354,15 @@ struct LineSplitView: View {
                 Banner(title: Binding.constant("Split Line Allocation"), alternateStyle: true, alternateColor: false, height: 50, backAction: backAction, leftTitle: true)
                 
                 Spacer().frame(height: 30)
-                Display(title: "Total \(line.drCr.string) amount", field: line.amount.toString(places: 2, exact: true))
+                Leading {
+                    Display(title: "Total \(line.drCr.string) amount", field: line.amount.toString(places: 2, exact: true), leadingSpace: 30, width: 80, inlineTitleWidth: 200)
+                }
                 Spacer().frame(height: 20)
-                Display(title: "Outstanding amount", field: (line.amount - total).toString(places: 2, exact: true))
-                    .id(total)
+                Leading {
+                    let textType = (line.amount == total ? ThemeTextType.normal : .strong)
+                    Display(title: "Outstanding \(line.drCr.string) amount", field: (line.amount - total).toString(places: 2, exact: true), leadingSpace: 30, width: 80, textType: textType, titleTextType: textType, inlineTitleWidth: 200)
+                        .id(total)
+                }
                 Spacer().frame(height: 30)
                 
                 let columns = [ GridItem(.fixed(70)),GridItem(.flexible(minimum: 100)), GridItem(.fixed(70)), GridItem(.fixed(70)), GridItem(.fixed(80)) ]
@@ -392,7 +433,7 @@ struct LineSplitView: View {
         .background(Palette.alternate.background)
         .frame(width: 600, height: 400)
         .onAppear {
-            original = MasterData.shared.lineAllocations.filter({$0.statementLine == line})
+            original = MasterData.shared.lineAllocations.filter({$0.statementLine! == line})
             // Make a copy of all the allocations
             allocations = []
             for allocation in original {
@@ -429,7 +470,7 @@ struct LineSplitView: View {
     func insert(before: LineAllocation?) -> some View {
         Button {
             let index = allocations.firstIndex(where: {$0 == before}) ?? allocations.endIndex
-            let new = LineAllocation(statementLine: line, expenseCode: ExpenseCode(code: "", desc: "Click to select expense code"), notes: "")
+            let new = LineAllocation(statementLine: line.line, expenseCode: ExpenseCode(code: "", desc: "Click to select expense code"), drCr: line.drCr, notes: "")
             allocations.insert(new, at: index)
             selected = new
         } label: {
@@ -448,6 +489,9 @@ struct LineSplitView: View {
         for allocation in allocations {
             allocation.save()
         }
+        
+        line.updateAllocated()
+        
         return true
     }
 }
@@ -588,31 +632,41 @@ struct ExpenseCodeResultsView : View {
             HStack {
                 Spacer().frame(width: 10)
                 VStack(spacing: 0) {
-                    ScrollView {
-                        VStack(spacing: 0) {
-                            ForEach(data, id: \.id) { expenseCode in
-                                let color = expenseCode == selectedExpenseCode ? Palette.autoCompleteSelected : Palette.autoComplete
-                                VStack(spacing: 0) {
-                                    Spacer()
-                                    HStack {
-                                        Spacer().frame(width: 10)
-                                        Text(expenseCode.code)
-                                            .frame(width: 50)
-                                        Spacer().frame(width: 10)
-                                        Text(expenseCode.desc)
-                                            .foregroundColor(Palette.alternate.themeText)
+                    ScrollViewReader { reader in
+                        ScrollView {
+                            VStack(spacing: 0) {
+                                ForEach(data, id: \.id) { expenseCode in
+                                    let color = expenseCode == selectedExpenseCode ? Palette.autoCompleteSelected : Palette.autoComplete
+                                    VStack(spacing: 0) {
+                                        Spacer()
+                                        HStack {
+                                            Spacer().frame(width: 10)
+                                            Text(expenseCode.code)
+                                                .frame(width: 50)
+                                            Spacer().frame(width: 10)
+                                            Text(expenseCode.desc)
+                                                .foregroundColor(color.themeText)
+                                            Spacer()
+                                        }
                                         Spacer()
                                     }
-                                    Spacer()
+                                    .contentShape(Rectangle())
+                                    .onTapGesture {
+                                        selectedExpenseCode = expenseCode
+                                        showSearchValues = false
+                                    }
+                                    .frame(height: 25)
+                                    .background(color.background)
+                                    .foregroundColor(color.text)
+                                    .id(expenseCode.id)
                                 }
-                                .contentShape(Rectangle())
-                                .onTapGesture {
-                                    selectedExpenseCode = expenseCode
-                                    showSearchValues = false
-                                }
-                                .frame(height: 25)
-                                .background(color.background)
-                                .foregroundColor(color.text)
+                            }
+                            .scrollTargetLayout()
+                        }
+                        .scrollTargetBehavior(.viewAligned)
+                        .onAppear {
+                            if selectedExpenseCode != nil && selectedExpenseCode!.code != "" {
+                                reader.scrollTo(selectedExpenseCode!.id, anchor: .top)
                             }
                         }
                     }
@@ -628,38 +682,5 @@ struct ExpenseCodeResultsView : View {
             .zIndex(99)
             .matchedGeometryEffect(id: "ExpenseCode", in: namespace, properties: .frame, anchor: .topLeading, isSource: false)
         }
-    }
-}
-
-struct OpenTopRoundedBorder: Shape {
-    var cornerRadius: CGFloat = 16
-
-    func path(in rect: CGRect) -> Path {
-        var path = Path()
-        
-        // Start at top-left
-        path.move(to: CGPoint(x: rect.minX, y: rect.minY))
-        // Down to bottom-left corner start, then arc around bottom-left
-        path.addLine(to: CGPoint(x: rect.minX, y: rect.maxY - cornerRadius))
-        path.addArc(
-            center: CGPoint(x: rect.minX + cornerRadius, y: rect.maxY - cornerRadius),
-            radius: cornerRadius,
-            startAngle: .degrees(180),
-            endAngle: .degrees(90),
-            clockwise: true
-        )
-        // Across bottom, then arc around bottom-right
-        path.addLine(to: CGPoint(x: rect.maxX - cornerRadius, y: rect.maxY))
-        path.addArc(
-            center: CGPoint(x: rect.maxX - cornerRadius, y: rect.maxY - cornerRadius),
-            radius: cornerRadius,
-            startAngle: .degrees(90),
-            endAngle: .degrees(0),
-            clockwise: true
-        )
-        // Up to top-right (do NOT call closeSubpath())
-        path.addLine(to: CGPoint(x: rect.maxX, y: rect.minY))
-        
-        return path
     }
 }

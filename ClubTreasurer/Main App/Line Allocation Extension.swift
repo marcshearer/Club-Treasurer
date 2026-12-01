@@ -10,5 +10,8 @@ import SwiftUI
 extension LineAllocation {
     
     var signedAmount: Float { (drCr == .debit ? -1 : 1) * amount }
-    
+ 
+    func cascadeDelete() {
+        self.remove()
+    }
 }

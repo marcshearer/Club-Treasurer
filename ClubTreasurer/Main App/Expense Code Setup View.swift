@@ -143,7 +143,9 @@ struct ExpenseCodeSelectionView : View {
             .disabled(disabled)
             Spacer()
             Separator(direction: .horizontal, thickness: 2.0, color: Palette.banner.background)
-            ToolbarView(canAdd: {selected.saveMessage == ""}, canRemove: {selected.isNew || MasterData.shared.expenseCodes.count > 1}, addAction: addExpenseCode, removeAction: { removeSelected(selected)})
+            ToolbarView(canAdd: {selected.saveMessage == ""}, canRemove: {selected.isNew || MasterData.shared.expenseCodes.count > 1}, addAction: addExpenseCode, removeAction: {
+                removeSelected(selected)
+            })
         }
         .background(Palette.background.background)
     }

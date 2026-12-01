@@ -109,4 +109,13 @@ public let target: UIMode = .unknown
             "Credit"
         }
     }
+    
+    var mult: Float {
+        switch self {
+        case .debit:
+            -1
+        case .credit:
+            1
+        }
+    }
 }
