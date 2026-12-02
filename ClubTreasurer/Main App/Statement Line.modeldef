@@ -6,7 +6,7 @@
 Name,Desc,Type,ViewModelEntity,Optional,Id,InitValue,InInit,Resequence,BeforeInsert,Lookup,EnumName,EnumValue0,EnumValue1,EnumValue2,EnumValue3
 statementLineId,Statement Line ID,UUID,,,true,,false,,unique,True
 statement,Statement,ViewModel,Statement,true,,,true,,nonBlank
-sequence,Sequence,Int,,,,Int(Int16.max),optional,true
+sequence,Sequence,Int,,,,Int(Int16.max),optional,
 transType,Trans Type,ViewModel,TransType,true,,,optional,,nonBlank
 date,Date,Date,,true,,,optional,,nonBlank
 drCr,Debit / Credit,Int16Enum,,,,.debit,optional,,,,DebitCreditType,,

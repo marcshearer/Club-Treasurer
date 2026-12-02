@@ -11,12 +11,13 @@ enum Destination: Hashable {
     case root
     case bankAccount(bankAccount: BankAccount)
     case statement(statement: Statement)
+    case expenseSection
     case expenseCode
     case transType
     
     var navigate: Bool {
         switch self {
-        case .bankAccount, .statement, .expenseCode:
+        case .bankAccount, .statement, .expenseCode, .expenseSection:
             true
         default:
             false
@@ -35,8 +36,12 @@ struct RootView : View {
     var body: some View {
         StandardView("Root View", slideInId: id, navigation: true, path: $path) {
             VStack {
-                let bannerOptions = [BannerOption(text: "Expense Codes", likeBack: true, menu: true, action: {path.append(Destination.expenseCode)}),
-                                     BannerOption(text: "Transaction Types", likeBack: true, menu: true, action: {path.append(Destination.transType)})]
+                let bannerOptions = [BannerOption(text: "Expense Sections", likeBack: true, menu: true,
+                                                  action: {path.append(Destination.expenseSection)}),
+                                     BannerOption(text: "Expense Codes", likeBack: true, menu: true,
+                                                  action: {path.append(Destination.expenseCode)}),
+                                     BannerOption(text: "Transaction Types", likeBack: true, menu: true,
+                                                  action: {path.append(Destination.transType)})]
                 Banner(title: Binding.constant("Club Treasurer"), logo: "Logo", back: false, optionMode: .menu, menuImage: AnyView(Image(systemName: "gearshape")), menuTitle: "Setup", menuId: id, options: bannerOptions)
                 HStack {
                     Spacer().frame(width: 5)
@@ -45,10 +50,15 @@ struct RootView : View {
                         
                         newBankAccountTileView()
                         ScrollView {
-                            LazyVStack {
+                            LazyVGrid(columns: [GridItem(.flexible(minimum: 10))], spacing: 5) {
                                 ForEach(MasterData.shared.bankAccounts) { (bankAccount) in
                                     bankAccountTileView(selectedBankAccount: bankAccount)
+                                        .id(bankAccount.description)
                                 }
+                                .reorderable()
+                            }
+                            .reorderContainer(for: LineAllocation.self) { difference in
+                                apply(difference)
                             }
                         }
                         
@@ -65,6 +75,21 @@ struct RootView : View {
         }
     }
     
+    private func apply(_ difference: ReorderDifference<UUID, ReorderableSingleCollectionIdentifier>) {
+        if let sourceId = difference.sources.first, difference.sources.count == 1 {
+            let destinationIndex: Int
+            switch difference.destination.position {
+            case .before(let destinationId):
+                destinationIndex = MasterData.shared.bankAccounts.firstIndex(where: {$0.id == destinationId}) ?? MasterData.shared.bankAccounts.endIndex
+            case .end:
+                destinationIndex = MasterData.shared.bankAccounts.endIndex
+            }
+            if let sourceIndex = MasterData.shared.bankAccounts.firstIndex(where: {$0.id == sourceId}) {
+                BankAccount.moveSequence(bankAccounts: IndexSet(integer: sourceIndex), to: destinationIndex)
+            }
+        }
+    }
+    
     func navigateToDestinationView(destination: Destination) -> any View {
         var result: any View
         switch destination {
@@ -72,6 +97,8 @@ struct RootView : View {
             result = BankAccountView(newAccount: bankAccount.managedObject == nil, bankAccount: bankAccount, path: $path)
         case .statement(let statement):
             result = StatementView(newStatement: statement.managedObject == nil, statement: statement, path: $path)
+        case .expenseSection:
+            result = ExpenseSectionSetupView()
         case .expenseCode:
             result = ExpenseCodeSetupView()
         case .transType:

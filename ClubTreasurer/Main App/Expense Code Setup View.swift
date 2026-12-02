@@ -23,7 +23,7 @@ struct ExpenseCodeSetupView: View {
     var body: some View {
         StandardView("ExpenseCode") {
             VStack(spacing: 0) {
-                Banner(title: $title, bottomSpace: false, back: true, backEnabled: { return selected.saveMessage == "" }, optionMode: .buttons, options: UndoManager.undoBannerOptions(canUndo: $canUndo, canRedo: $canRedo))
+                Banner(title: $title, bottomSpace: false, back: true, backEnabled: { return selected.saveMessage == "" }, backAction: backAction, optionMode: .buttons, options: UndoManager.undoBannerOptions(canUndo: $canUndo, canRedo: $canRedo))
                 DoubleColumnView {
                     ExpenseCodeSelectionView(selected: selected, changeSelected: changeSelection, removeSelected: removeSelection, addExpenseCode: addExpenseCode, focus: $focus)
                         .focusable(false)
@@ -41,9 +41,19 @@ struct ExpenseCodeSetupView: View {
         }
     }
     
+    func backAction() -> Bool {
+        changeSelection(newExpenseCode: ExpenseCode())
+        return true
+    }
+    
     func changeSelection(newExpenseCode: ExpenseCode) {
-        save(expenseCode: selected)
-        selected.copy(from: newExpenseCode)
+        if selected.saveMessage == "" {
+            save(expenseCode: selected)
+        }
+        if newExpenseCode.saveMessage == "" {
+            selected.copy(from: newExpenseCode)
+        }
+        focus = nil
         focus = .code
         UndoManager.clearActions()
     }
@@ -78,12 +88,12 @@ struct ExpenseCodeSetupView: View {
     func addExpenseCode() {
         save(expenseCode: selected)
         selected.copy(from: ExpenseCode())
-        selected.sequence = MasterData.shared.expenseCodes.last!.sequence + 1
+        selected.sequence = min(Int(Int16.max), MasterData.shared.expenseCodes.last!.sequence + 1)
     }
     
     func save(expenseCode: ExpenseCode) {
         if let master = ExpenseCode.expenseCode(id: expenseCode.expenseCodeId) {
-            master.copy(from: expenseCode)
+            master.copy(from: expenseCode, copyMO: false)
             master.save()
         } else {
             let master = ExpenseCode()
@@ -98,45 +108,50 @@ struct ExpenseCodeSelectionView : View {
     @State var changeSelected: (ExpenseCode)->()
     @State var removeSelected: (ExpenseCode)->()
     @State var addExpenseCode: ()->()
+    @State var expenseCodes: [ExpenseCode] = []
     var focus: FocusState<FocusField?>.Binding
     
-
+    
     var body: some View {
         let disabled = selected.saveMessage != ""
         
         VStack(spacing: 0) {
             HStack {
                 List {
-                    ForEach(MasterData.shared.expenseCodes.sorted(by: {$0.sequence < $1.sequence}), id: \.id) { expenseCode in
-                        
+                    ForEach(expenseCodes) { expenseCode in
                         let thisSelected = (selected == expenseCode)
                         let color = (thisSelected ? Palette.tile : Palette.background)
                         VStack {
                             Spacer().frame(height: 16)
                             HStack {
                                 Spacer().frame(width: 10)
-                                Text((expenseCode.code == "" ? "<Blank>" : expenseCode.code))
-                                    .font(.title2).frame(width: 70)
-                                Text(expenseCode.desc)
+                                LeadingText((expenseCode.code == "" ? "<Blank>" : expenseCode.code))
+                                    .font(.title2).frame(width: 90)
+                                LeadingText(expenseCode.desc)
                                     .font(.title2)
                                     .lineLimit(1)
                                 Spacer()
                             }
                             Spacer().frame(height: 16)
                         }
-                        .background(Rectangle().fill(color.background))
-                        .foregroundColor((expenseCode.retired ? color.faintText : color.text).opacity(disabled ? 0.3 : 1.0))
-                        .cornerRadius(10)
-                        .onDrag({expenseCode.itemProvider})
+                        .contentShape(Rectangle())
                         .onTapGesture {
                             changeSelected(expenseCode)
                         }
+                        .background(Rectangle().fill(color.background))
+                        .foregroundColor((expenseCode.retired ? color.faintText : color.text).opacity(disabled ? 0.3 : 1.0))
+                        .cornerRadius(10)
                     }
-                    .onMove { (indexSet, toIndex) in
+                    .onMove(perform: { (indexSet, toIndex) in
+                        if let index = indexSet.first {
+                            changeSelected(expenseCodes[index])
+                        }
+                        expenseCodes.move(fromOffsets: indexSet, toOffset: toIndex)
+                        // Mirror in master data
                         ExpenseCode.moveSequence(expenseCodes: indexSet, to: toIndex)
-                        selected.sequence = ExpenseCode.expenseCode(id: selected.expenseCodeId)?.sequence ?? selected.sequence
-                    }
+                    })
                 }
+                .focusable(false)
                 .listStyle(.inset)
                 Spacer()
             }
@@ -148,106 +163,233 @@ struct ExpenseCodeSelectionView : View {
             })
         }
         .background(Palette.background.background)
+        .onAppear {
+            expenseCodes = MasterData.shared.expenseCodes.sorted(by: {$0.sequence < $1.sequence})
+        }
     }
 }
-
+    
 
 struct ExpenseCodeDetailView : View {
+    @Namespace private var namespace
     @Bindable var selected: ExpenseCode
     @State var removeSelected: (ExpenseCode)->()
+    @State private var showSearchValues = false
     var focus: FocusState<FocusField?>.Binding
     
     var body: some View {
-        VStack(spacing: 0) {
-            HStack {
-                VStack(spacing: 0) {
-                    
-                    InsetView(title: "Expense Code Details", color: Palette.alternate) {
-                        VStack(spacing: 0) {
-                            
-                            Input(title: "Name", field: $selected.code, height: 35, cornerRadius: 10, inlineTitle: true, inlineTitleWidth: 100, focus: focus, focusValue: .code)
-                            
-                            Spacer().frame(height: 20)
-                            
-                            Input(title: "Description", field: $selected.desc, height: 35, cornerRadius: 10, inlineTitle: true, inlineTitleWidth: 100, focus: focus)
-                            
-                            if selected.managedObject == nil && selected.saveMessage != "" {
+        ZStack {
+            VStack(spacing: 0) {
+                HStack {
+                    VStack(spacing: 0) {
+                        
+                        InsetView(title: "Expense Code Details", color: Palette.alternate) {
+                            VStack(alignment: .leading, spacing: 0) {
                                 
-                                Spacer().frame(height: 40)
-                                
-                                Separator(padding: true, color: Palette.banner.background)
-                                
-                                Spacer().frame(height: 20)
-                                VStack {
-                                    Text("This newly created expense code is invalid (\(selected.saveMessage))")
-                                    Text("Either correct it or click 'Abandon'")
-                                }
-                                .font(inputTitleFont)
+                                Input(title: "Name", field: $selected.code, height: 35, cornerRadius: 10, inlineTitle: true, inlineTitleWidth: 120, focus: focus, focusValue: .code)
                                 
                                 Spacer().frame(height: 20)
                                 
-                                Button {
-                                    // Remove created expense code
-                                    removeSelected(selected)
-                                } label: {
+                                Input(title: "Description", field: $selected.desc, height: 35, cornerRadius: 10, inlineTitle: true, inlineTitleWidth: 120, focus: focus)
+                                
+                                Spacer().frame(height: 20)
+                                
+                                ExpenseSectionView(expenseSection: $selected.expenseSection, showSearchValues: $showSearchValues, width: 300, height: 35, inlineTitleWidth: 120, namespace: namespace)
+                                    .id(selected.expenseSection)
+                                
+                                if selected.managedObject == nil && selected.saveMessage != "" {
+                                    
+                                    Spacer().frame(height: 40)
+                                    
+                                    Separator(padding: true, color: Palette.banner.background)
+                                    
+                                    Spacer().frame(height: 20)
                                     VStack {
-                                        Spacer().frame(height: 6)
-                                        HStack {
-                                            Spacer().frame(width: 16)
-                                            Text("Abandon")
-                                                .foregroundColor(Palette.enabledButton.text)
-                                                .font(.title2)
-                                            Spacer().frame(width: 16)
-                                        }
-                                        Spacer().frame(height: 6)
+                                        Text("This newly created expense code is invalid (\(selected.saveMessage))")
+                                        Text("Either correct it or click 'Abandon'")
                                     }
-                                    .background(Palette.enabledButton.background)
-                                    .cornerRadius(10)
-                                }
-                            }
-                            
-                            if selected.retired {
-                                
-                                Spacer().frame(height: 40)
-                                
-                                Separator(padding: true, color: Palette.banner.background)
-                                
-                                Spacer().frame(height: 20)
-                                Text("This expense code has been marked as retired")
                                     .font(inputTitleFont)
-                                
-                                Spacer().frame(height: 20)
-                                
-                                Button {
-                                    // Remove retired flag and resequence above all other retired expenseCodes
-                                    selected.retired = false
-                                    if let index = MasterData.shared.expenseCodes.firstIndex(where: {$0 == selected}) {
-                                        let toIndex = MasterData.shared.expenseCodes.firstIndex(where: {$0.retired}) ?? MasterData.shared.expenseCodes.endIndex
-                                        ExpenseCode.moveSequence(expenseCodes: IndexSet(integer: index), to: toIndex)
-                                    }
-                                } label: {
-                                    VStack {
-                                        Spacer().frame(height: 6)
-                                        HStack {
-                                            Spacer().frame(width: 16)
-                                            Text("Reinstate")
-                                                .foregroundColor(Palette.enabledButton.text)
-                                                .font(.title2)
-                                            Spacer().frame(width: 16)
+                                    
+                                    Spacer().frame(height: 20)
+                                    
+                                    Button {
+                                        // Remove created expense code
+                                        removeSelected(selected)
+                                    } label: {
+                                        VStack {
+                                            Spacer().frame(height: 6)
+                                            HStack {
+                                                Spacer().frame(width: 16)
+                                                Text("Abandon")
+                                                    .foregroundColor(Palette.enabledButton.text)
+                                                    .font(.title2)
+                                                Spacer().frame(width: 16)
+                                            }
+                                            Spacer().frame(height: 6)
                                         }
-                                        Spacer().frame(height: 6)
+                                        .background(Palette.enabledButton.background)
+                                        .cornerRadius(10)
                                     }
-                                    .background(Palette.enabledButton.background)
-                                    .cornerRadius(10)
                                 }
-                                Spacer().frame(height: 40)
+                                
+                                if selected.retired {
+                                    
+                                    Spacer().frame(height: 40)
+                                    
+                                    Separator(padding: true, color: Palette.banner.background)
+                                    
+                                    Spacer().frame(height: 20)
+                                    Text("This expense code has been marked as retired")
+                                        .font(inputTitleFont)
+                                    
+                                    Spacer().frame(height: 20)
+                                    
+                                    Button {
+                                        // Remove retired flag and resequence above all other retired expenseCodes
+                                        selected.retired = false
+                                        if let index = MasterData.shared.expenseCodes.firstIndex(where: {$0 == selected}) {
+                                            let toIndex = MasterData.shared.expenseCodes.firstIndex(where: {$0.retired}) ?? MasterData.shared.expenseCodes.endIndex
+                                            ExpenseCode.moveSequence(expenseCodes: IndexSet(integer: index), to: toIndex)
+                                        }
+                                    } label: {
+                                        VStack {
+                                            Spacer().frame(height: 6)
+                                            HStack {
+                                                Spacer().frame(width: 16)
+                                                Text("Reinstate")
+                                                    .foregroundColor(Palette.enabledButton.text)
+                                                    .font(.title2)
+                                                Spacer().frame(width: 16)
+                                            }
+                                            Spacer().frame(height: 6)
+                                        }
+                                        .background(Palette.enabledButton.background)
+                                        .cornerRadius(10)
+                                    }
+                                    Spacer().frame(height: 40)
+                                }
                             }
                         }
                     }
                 }
+                Spacer()
             }
-            Spacer()
+            .background(Palette.alternate.background)
+            // Autocomplete window for expense code search
+            ExpenseSectionResultsView(selectedExpenseSection: $selected.expenseSection, showSearchValues: $showSearchValues, namespace: namespace, showRows: 6, width: 300)
         }
-        .background(Palette.alternate.background)
+    }
+}
+
+struct ExpenseSectionView : View {
+    @Binding var expenseSection : ExpenseSection?
+    @Binding var showSearchValues: Bool
+    var width: CGFloat
+    var height: CGFloat = 30
+    var inlineTitleWidth: CGFloat
+    var namespace: Namespace.ID
+    
+    var body: some View {
+        HStack {
+            HStack {
+                HStack {
+                    Spacer().frame(width: 8)
+                    Text("Expense Section")
+                    Spacer()
+                }
+                .frame(width: inlineTitleWidth)
+                Spacer().frame(width: 14)
+                HStack {
+                    HStack {
+                        Spacer().frame(width: 11)
+                        Text(expenseSection?.code ?? "")
+                        Spacer()
+                    }
+                    .frame(width: 80)
+                    Text(expenseSection?.desc ?? "Click to select expense section")
+                        .foregroundColor(Palette.input.textColor((expenseSection?.code ?? "") == "" ? .faint : .theme))
+                    Spacer()
+                }
+                .frame(width: width)
+                .frame(height: height)
+                .background(Palette.input.background)
+                .cornerRadius(10)
+                .contentShape(Rectangle())
+                .onTapGesture {
+                    showSearchValues.toggle()
+                }
+                .matchedGeometryEffect(id: "ExpenseSection", in: namespace, properties: .frame, anchor: .bottomLeading, isSource: true)
+            }
+        }
+        .frame(width: width + inlineTitleWidth + 14)
+        .id(expenseSection)
+    }
+}
+
+struct ExpenseSectionResultsView : View {
+    @Binding var selectedExpenseSection : ExpenseSection?
+    @Binding var showSearchValues: Bool
+    var namespace: Namespace.ID
+    var showRows: Int = 6
+    var width: CGFloat = 400
+    
+    var body: some View {
+        
+        if showSearchValues {
+            let data = MasterData.shared.expenseSections.sorted(by: {$0.sequence < $1.sequence})
+            HStack {
+                Spacer().frame(width: 10)
+                VStack(spacing: 0) {
+                    ScrollViewReader { reader in
+                        ScrollView {
+                            VStack(spacing: 0) {
+                                ForEach(data) { expenseSection in
+                                    let color = expenseSection == selectedExpenseSection ? Palette.autoCompleteSelected : Palette.autoComplete
+                                    VStack(spacing: 0) {
+                                        Spacer()
+                                        HStack {
+                                            Spacer().frame(width: 10)
+                                            LeadingText(expenseSection.code)
+                                                .frame(width: 70)
+                                            Spacer().frame(width: 10)
+                                            Text(expenseSection.desc)
+                                                .foregroundColor(color.themeText)
+                                            Spacer()
+                                        }
+                                        Spacer()
+                                    }
+                                    .contentShape(Rectangle())
+                                    .onTapGesture {
+                                        selectedExpenseSection = expenseSection
+                                        showSearchValues = false
+                                    }
+                                    .frame(height: 25)
+                                    .background(color.background)
+                                    .foregroundColor(color.text)
+                                    .id(expenseSection.id)
+                                    
+                                }
+                            }
+                            .scrollTargetLayout()
+                        }
+                        .scrollTargetBehavior(.viewAligned)
+                        .onAppear {
+                            if selectedExpenseSection != nil && selectedExpenseSection!.code != "" {
+                                reader.scrollTo(selectedExpenseSection!.id, anchor: .top)
+                            }
+                        }
+                    }
+                }
+                .background(Palette.subtle.background)
+                .clipShape(.rect(topLeadingRadius: 0, bottomLeadingRadius: 10, bottomTrailingRadius: 10, topTrailingRadius: 0)
+                )
+                .overlay(OpenTopRoundedBorder(cornerRadius: 10).stroke(.gray, lineWidth: 2))
+                Spacer().frame(width: 10)
+            }
+            .frame(width: width)
+            .frame(height: CGFloat(min(showRows, data.count) * 25))
+            .zIndex(99)
+            .matchedGeometryEffect(id: "ExpenseSection", in: namespace, properties: .frame, anchor: .topLeading, isSource: false)
+        }
     }
 }

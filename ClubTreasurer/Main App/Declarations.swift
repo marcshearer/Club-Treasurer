@@ -31,7 +31,7 @@ var defaultCornerRadius: CGFloat { (MyApp.format != .phone ? 6.0 : 4.0) }
 var alternateBannerHeight: CGFloat { MyApp.format != .phone ? 40.0 : 35.0 }
 var minimumBannerHeight: CGFloat { MyApp.format != .phone ? 40.0 : 20.0 }
 var bannerBottom: CGFloat { (MyApp.format != .phone ? 10.0 : 10.0) }
-var slideInMenuRowHeight: CGFloat { MyApp.target == .iOS ? 50 : 25 }
+var slideInMenuRowHeight: CGFloat { MyApp.target == .iOS ? 40 : 20 }
 
 // Fonts (Font)
 var bannerFont: Font { Font.system(size: (MyApp.format != .phone ? 24.0 : 24.0)) }

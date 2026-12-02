@@ -35,7 +35,7 @@ import SwiftUI
             self.selectAll = selectAll
             self.top = top ?? bannerHeight + 10
             self.left = left
-            self.width = width ?? 300
+            self.width = width ?? 250
             self.selectedColor = selectedColor
             self.hideBackground = hideBackground
             self.animation = animation

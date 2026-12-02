@@ -1,0 +1,11 @@
+#@AppName:     ClubTreasurer,,,,,,,,
+#@ Name:          ExpenseSection,,,,,,,,
+#@ Description:  Expense Section,,,,,,,,
+#@ LoadSequence: 0,,,,,,,,
+,,,,,,,,
+Name,Desc,Type,ViewModelEntity,Optional,Id,InitValue,InInit,Resequence,BeforeInsert,Lookup,EnumName,EnumValue1,EnumValue2,EnumValue3,EnumValue4
+expenseSectionId,Expense Section ID,UUID,,,true,,,,unique,true
+code,Code,String,,,,,true,,unique,true
+desc,Description,String,,,,,true,,unique
+sequence,Sequence,Int,,,,Int(Int16.max),optional,true,
+retired,Retired,Boolean,,,,,optional,,

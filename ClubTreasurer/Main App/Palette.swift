@@ -44,6 +44,7 @@ class Palette {
     @BackgroundColor(.gridDetail) static var gridDetail
     @BackgroundColor(.autoComplete) static var autoComplete
     @BackgroundColor(.autoCompleteSelected) static var autoCompleteSelected
+    @BackgroundColor(.autoCompleteSection) static var autoCompleteSection
     @BackgroundColor(.contractSelected) static var contractSelected
     @BackgroundColor(.contractUnselected) static var contractUnselected
     @BackgroundColor(.contractDisabled) static var contractDisabled

@@ -20,6 +20,18 @@ struct MyScene: Scene {
     var body: some Scene {
         WindowGroup {
                 RootView()
+                .onReceive(NotificationCenter.default.publisher(for: NSTextView.didChangeSelectionNotification)) { notification in
+                    // Set selection to end of field rather than all
+                    guard let textView = notification.object as? NSTextView,
+                          textView.isFieldEditor, // Ensures this only affects TextFields, not multi-line TextEditors
+                          !textView.string.isEmpty,
+                          textView.selectedRange == NSRange(location: 0, length: textView.string.count)
+                    else { return }
+
+                    DispatchQueue.main.async {
+                        textView.setSelectedRange(NSRange(location: textView.string.count, length: 0))
+                    }
+                }
                 .focusEffectDisabled(true)
                 .frame(minWidth: 800, maxWidth: .infinity, minHeight: 600, maxHeight: .infinity)
 #if os(macOS)

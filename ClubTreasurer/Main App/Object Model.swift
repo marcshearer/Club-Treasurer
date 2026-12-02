@@ -126,6 +126,8 @@ public class Model {
                                 if !(vmValue.id == moValue.id) {
                                     result = true
                                 }
+                            } else {
+                                result = true
                             }
                         case .int16Enum:
                             if let vmValue = (vmValue as? any Int16Enum), let moValue = (moValue as? any Int16Enum) {

@@ -218,7 +218,7 @@ struct StatementView: View {
             showSearchValues = false
         }
         // Autocomplete window for expense code search
-        ExpenseCodeResultsView(selectedExpenseCode: $selectedExpenseCode, showSearchValues: $showSearchValues, namespace: namespace, showRows: 6, width: 300)
+        ExpenseCodeResultsView(selectedExpenseCode: $selectedExpenseCode, showSearchValues: $showSearchValues, namespace: namespace, showRows: 10, width: 300)
     }
     
     func updateData() {
@@ -341,6 +341,28 @@ struct StatementView: View {
     }
 }
 
+private enum Columns {
+    case code
+    case description
+    case debit
+    case credit
+    case actions
+    
+    var title: String {
+        "\(self)".capitalized
+    }
+    
+    var width: CGFloat {
+        switch self {
+        case .code: 70
+        case .description: 100
+        case .debit: 70
+        case .credit: 70
+        case .actions: 100
+        }
+    }
+}
+
 struct LineSplitView: View {
     var line: StatementLineExtension
     @State var original: [LineAllocation] = []
@@ -350,7 +372,7 @@ struct LineSplitView: View {
     private var total: Float {
         allocations.reduce(0) {($0 + ($1.amount * $1.drCr.mult)) }
     }
-    
+   
     var body: some View {
         PopupStandardView("Line Split") {
             
@@ -370,35 +392,33 @@ struct LineSplitView: View {
                 }
                 Spacer().frame(height: 30)
                 
-                let columns = [ GridItem(.fixed(70)),GridItem(.flexible(minimum: 100)), GridItem(.fixed(70)), GridItem(.fixed(70)), GridItem(.fixed(100)) ]
-                LazyVGrid(columns: columns, spacing: 5) {
-                    Text("Code")
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                    Text("Description")
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                    Text("Debit")
-                        .frame(maxWidth: .infinity, alignment: .trailing)
-                    Text("Credit")
-                        .frame(maxWidth: .infinity, alignment: .trailing)
-                    Text("Actions")
-                        .frame(maxWidth: .infinity, alignment: .center)
+                HStack(spacing: 5) {
+                    LeadingText(Columns.code.title)
+                        .frame(width: Columns.code.width)
+                    LeadingText(Columns.description.title)
+                        .frame(minWidth: Columns.description.width)
+                    TrailingText(Columns.debit.title)
+                        .frame(width: Columns.debit.width)
+                    TrailingText(Columns.credit.title)
+                        .frame(width: Columns.credit.width)
+                    CenteredText(Columns.actions.title)
+                        .frame(width: Columns.actions.width)
                 }
                 .padding(.horizontal)
                 .font(inputTitleFont.bold())
                 ScrollView {
-                    LazyVGrid(columns: columns, spacing: 5) {
-                        ForEach(allocations, id: \.self) { allocation in
-                            Group {
-                                Text(allocation.expenseCode!.code)
-                                    .frame(maxWidth: .infinity, alignment: .leading)
-                                Text(allocation.expenseCode!.desc)
-                                    .frame(maxWidth: .infinity, alignment: .leading)
-                                Text(allocation.drCr == .debit ? allocation.amount.toString(places: 2, exact: true, blankIfZero: true) : "")
-                                    .frame(maxWidth: .infinity, alignment: .trailing)
-                                Text(allocation.drCr == .credit ? allocation.amount.toString(places: 2, exact: true, blankIfZero: true) : "")
-                                    .frame(maxWidth: .infinity, alignment: .trailing)
-                                Leading {
-                                    Spacer().frame(width: 25)
+                    LazyVGrid(columns: [GridItem(.flexible(minimum: 10))], spacing: 5) {
+                        ForEach(allocations) { allocation in
+                            HStack(spacing: 5) {
+                                LeadingText(allocation.expenseCode!.code)
+                                    .frame(width: Columns.code.width)
+                                LeadingText(allocation.expenseCode!.desc)
+                                    .frame(minWidth: Columns.description.width)
+                                TrailingText(allocation.drCr == .debit ? allocation.amount.toString(places: 2, exact: true, blankIfZero: true) : "")
+                                    .frame(width: Columns.debit.width)
+                                TrailingText(allocation.drCr == .credit ? allocation.amount.toString(places: 2, exact: true, blankIfZero: true) : "")
+                                    .frame(width: Columns.credit.width)
+                                Centered {
                                     info(for: allocation)
                                         .popover(item: $allocationInfo) { allocation in
                                             MiddleCenteredText(text: allocation.notes).padding(10)
@@ -408,37 +428,34 @@ struct LineSplitView: View {
                                     Spacer().frame(width: 10)
                                     remove(allocation: allocation)
                                 }
-                                .frame(maxWidth: .infinity, alignment: .center)
+                                .frame(width: Columns.actions.width)
                             }
+                            .id(allocation.description)
+                            .contentShape(Rectangle())
                             .onTapGesture {
                                 selected = allocation
                             }
                         }
                         .reorderable()
                     }
-                    .padding(.horizontal)
                     .reorderContainer(for: LineAllocation.self) { difference in
                         apply(difference)
                     }
+                    .padding(.horizontal)
                     .font(inputFont)
-                    LazyVGrid(columns: columns, spacing: 5) {
-                        Group {
-                            Text("")
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                            Text("")
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                            Text("")
-                                .frame(maxWidth: .infinity, alignment: .trailing)
-                            Text("")
-                                .frame(maxWidth: .infinity, alignment: .trailing)
-                            Leading {
-                                Spacer().frame(width: 25)
-                                Spacer().frame(width: 12)
-                                Spacer().frame(width: 10)
-                                insert(before: nil)
-                            }
-                            .frame(maxWidth: .infinity, alignment: .center)
+                    HStack(spacing: 5) {
+                        LeadingText("")
+                            .frame(width: Columns.code.width)
+                        LeadingText("")
+                            .frame(minWidth: Columns.description.width)
+                        TrailingText("")
+                            .frame(width: Columns.debit.width)
+                        TrailingText("")
+                            .frame(width: Columns.credit.width)
+                        Centered {
+                            insert(before: nil)
                         }
+                        .frame(width: Columns.actions.width)
                     }
                     .padding(.horizontal)
                     .font(inputFont)
@@ -475,8 +492,23 @@ struct LineSplitView: View {
     }
     
     private func apply(_ difference: ReorderDifference<UUID, ReorderableSingleCollectionIdentifier>) {
-        if let sourceId = difference.sources.first {
-            
+        if let sourceId = difference.sources.first, difference.sources.count == 1 {
+            let destinationIndex: Int
+            switch difference.destination.position {
+            case .before(let destinationId):
+                destinationIndex = allocations.firstIndex(where: {$0.id == destinationId}) ?? allocations.endIndex
+            case .end:
+                destinationIndex = allocations.endIndex
+            }
+            if let sourceIndex = allocations.firstIndex(where: {$0.id == sourceId}) {
+                allocations.move(fromOffsets: IndexSet(integer: sourceIndex), toOffset: destinationIndex)
+                // Update sequences
+                var sequence = 0
+                for allocation in allocations {
+                    allocation.sequence = sequence
+                    sequence += 1
+                }
+            }
         }
     }
     
@@ -672,37 +704,47 @@ struct ExpenseCodeResultsView : View {
     var body: some View {
         
         if showSearchValues {
-            let data = MasterData.shared.expenseCodes
+            let data = Combined.list
             HStack {
                 Spacer().frame(width: 10)
                 VStack(spacing: 0) {
                     ScrollViewReader { reader in
                         ScrollView {
                             VStack(spacing: 0) {
-                                ForEach(data, id: \.id) { expenseCode in
-                                    let color = expenseCode == selectedExpenseCode ? Palette.autoCompleteSelected : Palette.autoComplete
-                                    VStack(spacing: 0) {
-                                        Spacer()
-                                        HStack {
-                                            Spacer().frame(width: 10)
-                                            LeadingText(expenseCode.code)
-                                                .frame(width: 70)
-                                            Spacer().frame(width: 10)
-                                            Text(expenseCode.desc)
-                                                .foregroundColor(color.themeText)
+                                ForEach(data) { combined in
+                                    if let expenseCode = combined.expenseCode{
+                                        let color = expenseCode == selectedExpenseCode ? Palette.autoCompleteSelected : Palette.autoComplete
+                                        VStack(spacing: 0) {
+                                            Spacer()
+                                            HStack {
+                                                Spacer().frame(width: 10)
+                                                LeadingText(expenseCode.code)
+                                                    .frame(width: 70)
+                                                Spacer().frame(width: 10)
+                                                Text(expenseCode.desc)
+                                                    .foregroundColor(color.themeText)
+                                                Spacer()
+                                            }
                                             Spacer()
                                         }
-                                        Spacer()
+                                        .contentShape(Rectangle())
+                                        .onTapGesture {
+                                            selectedExpenseCode = expenseCode
+                                            showSearchValues = false
+                                        }
+                                        .frame(height: 25)
+                                        .background(color.background)
+                                        .foregroundColor(color.text)
+                                        .id(expenseCode.id)
+                                    } else {
+                                        LeadingText(combined.section ?? "Unknown")
+                                            .frame(height: 25)
+                                            .padding(2)
+                                            .bold()
+                                            .palette(.autoCompleteSection)
+                                            .frame(height: 25)
+                                            .onTapGesture { }
                                     }
-                                    .contentShape(Rectangle())
-                                    .onTapGesture {
-                                        selectedExpenseCode = expenseCode
-                                        showSearchValues = false
-                                    }
-                                    .frame(height: 25)
-                                    .background(color.background)
-                                    .foregroundColor(color.text)
-                                    .id(expenseCode.id)
                                 }
                             }
                             .scrollTargetLayout()
@@ -726,5 +768,31 @@ struct ExpenseCodeResultsView : View {
             .zIndex(99)
             .matchedGeometryEffect(id: "ExpenseCode", in: namespace, properties: .frame, anchor: .topLeading, isSource: false)
         }
+    }
+}
+
+struct Combined : Identifiable {
+    var expenseCode: ExpenseCode?
+    var section: String?
+    var id: UUID
+    
+    init(expenseCode: ExpenseCode? = nil, section: String? = nil) {
+        self.expenseCode = expenseCode
+        self.section = section
+        id = expenseCode?.id ?? UUID()
+    }
+    
+    static var list: [Combined] {
+        var result: [Combined] = []
+        let codes = MasterData.shared.expenseCodes.sorted(by: {($0.expenseSection?.sequence ?? 0) < ($1.expenseSection?.sequence ?? 0) || (($0.expenseSection?.sequence ?? 0) == ($1.expenseSection?.sequence ?? 0) && $0.sequence < $1.sequence)})
+        var lastId: UUID? = nil
+        for code in codes {
+            if let sectionId = code.expenseSection?.id, lastId != sectionId {
+                result.append(Combined(section: code.expenseSection!.desc))
+                lastId = sectionId
+            }
+            result.append(Combined(expenseCode: code))
+        }
+        return result
     }
 }

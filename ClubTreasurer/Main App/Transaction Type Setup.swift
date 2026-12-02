@@ -18,7 +18,7 @@ struct TransTypeSetupView: View {
     var body: some View {
         StandardView("TransType") {
             VStack(spacing: 0) {
-                Banner(title: $title, bottomSpace: false, back: true, backEnabled: { return selected.saveMessage == "" }, optionMode: .buttons, options: UndoManager.undoBannerOptions(canUndo: $canUndo, canRedo: $canRedo))
+                Banner(title: $title, bottomSpace: false, back: true, backEnabled: { return selected.saveMessage == "" }, backAction: backAction, optionMode: .buttons, options: UndoManager.undoBannerOptions(canUndo: $canUndo, canRedo: $canRedo))
                 DoubleColumnView {
                     TransTypeSelectionView(selected: selected, changeSelected: changeSelection, removeSelected: removeSelection, addTransType: addTransType, focus: $focus)
                         .focusable(false)
@@ -36,9 +36,19 @@ struct TransTypeSetupView: View {
         }
     }
     
+    func backAction() -> Bool {
+        changeSelection(newTransType: TransType())
+        return true
+    }
+    
     func changeSelection(newTransType: TransType) {
-        save(transType: selected)
-        selected.copy(from: newTransType)
+        if selected.saveMessage == "" {
+            save(transType: selected)
+        }
+        if newTransType.saveMessage == "" {
+            selected.copy(from: newTransType)
+        }
+        focus = nil
         focus = .code
         UndoManager.clearActions()
     }
@@ -73,12 +83,12 @@ struct TransTypeSetupView: View {
     func addTransType() {
         save(transType: selected)
         selected.copy(from: TransType())
-        selected.sequence = TransType.masterData.filter({$0.sequence < Int16.max}).last!.sequence + 1
+        selected.sequence = min(Int(Int16.max), TransType.masterData.filter({$0.sequence < Int16.max}).last!.sequence + 1)
     }
     
     func save(transType: TransType) {
         if let master = TransType.transType(id: transType.transTypeId) {
-            master.copy(from: transType)
+            master.copy(from: transType, copyMO: false)
             master.save()
         } else {
             let master = TransType()

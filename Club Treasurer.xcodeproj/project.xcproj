@@ -102,6 +102,7 @@
                 { "path": "Statement Line.modeldef", "target-membership": [ "ClubTreasurer/resources" ] },
                 { "path": "Line Allocation.modeldef", "target-membership": [ "ClubTreasurer/resources" ] },
                 { "path": "Expense Code.modeldef", "target-membership": [ "ClubTreasurer/resources" ] },
+                { "path": "Expense Section.modeldef", "target-membership": [ "ClubTreasurer/compile-sources" ] },
                 { "path": "Transaction Type.modeldef", "target-membership": [ "ClubTreasurer/compile-sources" ] },
               ],
             }, {
@@ -132,6 +133,7 @@
               "kind": "group",
               "name": "Setup Views",
               "children": [
+                { "path": "Expense Section Setup.swift", "target-membership": [ "ClubTreasurer/compile-sources" ] },
                 { "path": "Expense Code Setup View.swift", "target-membership": [ "ClubTreasurer/compile-sources" ] },
                 { "path": "Transaction Type Setup.swift", "target-membership": [ "ClubTreasurer/compile-sources" ] },
               ],
