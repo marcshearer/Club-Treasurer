@@ -94,7 +94,14 @@ struct InputNumberMac : View {
                                 if text.wrappedValue.length > min(maxCharacters, 7 + places + (negative ? 1 : 0)) {
                                     text.wrappedValue = (field.toString(places: places))
                                 } else {
-                                    field = Float(text.wrappedValue) ?? 0
+                                    let formatter = NumberFormatter()
+                                    formatter.numberStyle = .decimal
+                                    if let number = formatter.number(from: text.wrappedValue) {
+                                        field = number.floatValue
+                                    } else {
+                                        field = 0
+                                    }
+
                                     if oldField != field {
                                         onChange?(field)
                                     }

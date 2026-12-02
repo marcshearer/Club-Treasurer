@@ -354,7 +354,7 @@ private enum Columns {
     
     var width: CGFloat {
         switch self {
-        case .code: 70
+        case .code: 80
         case .description: 100
         case .debit: 70
         case .credit: 70
@@ -698,7 +698,7 @@ struct ExpenseCodeResultsView : View {
     @Binding var selectedExpenseCode : ExpenseCode?
     @Binding var showSearchValues: Bool
     var namespace: Namespace.ID
-    var showRows: Int = 6
+    var showRows: Int = 7
     var width: CGFloat = 400
     
     var body: some View {
@@ -719,7 +719,7 @@ struct ExpenseCodeResultsView : View {
                                             HStack {
                                                 Spacer().frame(width: 10)
                                                 LeadingText(expenseCode.code)
-                                                    .frame(width: 70)
+                                                    .frame(width: 80)
                                                 Spacer().frame(width: 10)
                                                 Text(expenseCode.desc)
                                                     .foregroundColor(color.themeText)

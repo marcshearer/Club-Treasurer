@@ -9,13 +9,16 @@
 extension ExpenseSection {
     
     override public class func createDefaultData() {
-        ExpenseSection(code: "Concert", desc: "Concert Expenses", sequence: 1).insert()
-        ExpenseSection(code: "Rehearse", desc: "Rehearsal Expenses", sequence: 2).insert()
-        ExpenseSection(code: "Fees", desc: "Fees & Charges", sequence: 3).insert()
-        ExpenseSection(code: "Advert", desc: "Advertising", sequence: 4).insert()
-        ExpenseSection(code: "Admin", desc: "Admin Expenses", sequence: 5).insert()
-        ExpenseSection(code: "Other", desc: "Other Expenses", sequence: 6).insert()
-        ExpenseSection(code: "Product", desc: "Products", sequence: 7).insert()
+        ExpenseSection(code: "Income", desc: "Income", sequence: 1).insert()
+        ExpenseSection(code: "Sales", desc: "Sales", sequence: 2).insert()
+        ExpenseSection(code: "Cost Sale", desc: "Cost of Sale", sequence: 3).insert()
+        ExpenseSection(code: "Concert", desc: "Concert Expenses", sequence: 4).insert()
+        ExpenseSection(code: "Rehearse", desc: "Rehearsal Expenses", sequence: 5).insert()
+        ExpenseSection(code: "Fees", desc: "Fees & Charges", sequence: 6).insert()
+        ExpenseSection(code: "Advert", desc: "Advertising", sequence: 7).insert()
+        ExpenseSection(code: "Admin", desc: "Admin Expenses", sequence: 8).insert()
+        ExpenseSection(code: "Other", desc: "Other Expenses", sequence: 9).insert()
+        
     }
 }
 
@@ -23,15 +26,25 @@ extension ExpenseCode {
     
     override public class func createDefaultData() {
         
+        let income = ExpenseSection.expenseSection(code: "Income")
+        let sales = ExpenseSection.expenseSection(code: "Sales")
+        let costOfSale = ExpenseSection.expenseSection(code: "Cost Sale")
         let concert = ExpenseSection.expenseSection(code: "Concert")
         let rehearse = ExpenseSection.expenseSection(code: "Rehearse")
         let fees = ExpenseSection.expenseSection(code: "Fees")
         let advert = ExpenseSection.expenseSection(code: "Advert")
         let admin = ExpenseSection.expenseSection(code: "Admin")
         let other = ExpenseSection.expenseSection(code: "Other")
-        let product = ExpenseSection.expenseSection(code: "Product")
         
-        ExpenseCode(code: "Prod Pur", desc: "Product Purchase / resale", expenseSection: product, export: "51001", sequence: 1).insert()
+        ExpenseCode(code: "Don Spon", desc: "Donations Sponsors", expenseSection: income, export: "40100", sequence: 1).insert()
+        ExpenseCode(code: "Don Ind", desc: "Donations Individuals", expenseSection: income, export: "40200", sequence: 1).insert()
+        ExpenseCode(code: "Subs", desc: "Subscriptions", expenseSection: income, export: "40300", sequence: 1).insert()
+        ExpenseCode(code: "Score Pur", desc: "Score Purchase", expenseSection: income, export: "40400", sequence: 1).insert()
+        ExpenseCode(code: "Friends", desc: "Friends of DCU", expenseSection: income, export: "40500", sequence: 1).insert()
+        ExpenseCode(code: "Fundraise", desc: "Fundraising", expenseSection: income, export: "40600", sequence: 1).insert()
+        ExpenseCode(code: "Folder", desc: "Black folder purch", expenseSection: income, export: "40700", sequence: 1).insert()
+        ExpenseCode(code: "Tickets", desc: "Concert tickets", expenseSection: sales, export: "41006", sequence: 1).insert()
+        ExpenseCode(code: "Prod Cost", desc: "Product Cost", expenseSection: costOfSale, export: "51001", sequence: 1).insert()
         ExpenseCode(code: "Sub-Con", desc: "Subcontractors - misc.", expenseSection: other, export: "56305", sequence: 2).insert()
         ExpenseCode(code: "Con Prof", desc: "Concert prof. services", expenseSection: concert, export: "57100", sequence: 3).insert()
         ExpenseCode(code: "Sq Fees", desc: "Fees to Square", expenseSection: fees, export: "57200", sequence: 4).insert()
