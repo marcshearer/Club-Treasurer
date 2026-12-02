@@ -7,5 +7,6 @@ Name,Desc,Type,ViewModelEntity,Optional,Id,InitValue,InInit,Resequence,BeforeIns
 expenseCodeId,Expense Code ID,UUID,,,true,,,,unique,true
 code,Code,String,,,,,true,,unique,true
 desc,Description,String,,,,,true,,unique
+export,Export Code,String,,,,,optional,,
 sequence,Sequence,Int,,,,Int(Int16.max),optional,true,
 retired,Retired,Boolean,,,,,optional,,

@@ -135,7 +135,7 @@ struct StatementView: View {
                                     ForEach(data) { line in
                                         let allocations = line.allocations
                                         let allocationBalance = (line.amount * line.drCr.mult) - (allocations.reduce(0) {($0 + ($1.amount * $1.drCr.mult)) })
-                                        let allocationText = (allocations.isEmpty ? "" : (allocationBalance != 0 ? "Partial" : (allocations.count == 1 ? allocations.first?.expenseCode?.code ?? "ERROR" : "Split")))
+                                        let allocationText = (allocations.isEmpty ? "None" : (allocationBalance != 0 ? "Partial" : (allocations.count == 1 ? allocations.first?.expenseCode?.code ?? "ERROR" : "Split")))
                                         Group {
                                             Text(line.date!.toString())
                                                 .frame(maxWidth: .infinity, alignment: .center)
@@ -150,7 +150,11 @@ struct StatementView: View {
                                                 .frame(maxWidth: .infinity, alignment: .trailing)
                                             Text(allocationText)
                                                 .frame(maxWidth: .infinity, alignment: .center)
-                                                .foregroundColor(Palette.alternate.textColor(allocationText == "Partial" ? .strong : .theme))
+                                                .foregroundColor(Palette.alternate.textColor(allocations.isEmpty ? .faint : (allocationBalance != 0 ? .strong : .theme)))
+                                                .contentShape(Rectangle())
+                                                .onTapGesture {
+                                                    replaceAllocation(line: line, expenseCode: selectedExpenseCode)
+                                                }
                                             HStack {
                                                 Spacer().frame(width: 20)
                                                 split(line: line, allocations: allocations)
@@ -162,7 +166,7 @@ struct StatementView: View {
                                         }
                                         .contentShape(Rectangle())
                                         .onTapGesture {
-                                            replaceAllocation(line: line, expenseCode: selectedExpenseCode)
+                                            splitLine = line
                                         }
                                     }
                                 }
@@ -342,6 +346,7 @@ struct LineSplitView: View {
     @State var original: [LineAllocation] = []
     @State var allocations: [LineAllocation] = []
     @State var selected: LineAllocation? = nil
+    @State var allocationInfo: LineAllocation? = nil
     private var total: Float {
         allocations.reduce(0) {($0 + ($1.amount * $1.drCr.mult)) }
     }
@@ -365,7 +370,7 @@ struct LineSplitView: View {
                 }
                 Spacer().frame(height: 30)
                 
-                let columns = [ GridItem(.fixed(70)),GridItem(.flexible(minimum: 100)), GridItem(.fixed(70)), GridItem(.fixed(70)), GridItem(.fixed(80)) ]
+                let columns = [ GridItem(.fixed(70)),GridItem(.flexible(minimum: 100)), GridItem(.fixed(70)), GridItem(.fixed(70)), GridItem(.fixed(100)) ]
                 LazyVGrid(columns: columns, spacing: 5) {
                     Text("Code")
                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -376,7 +381,7 @@ struct LineSplitView: View {
                     Text("Credit")
                         .frame(maxWidth: .infinity, alignment: .trailing)
                     Text("Actions")
-                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .frame(maxWidth: .infinity, alignment: .center)
                 }
                 .padding(.horizontal)
                 .font(inputTitleFont.bold())
@@ -393,19 +398,28 @@ struct LineSplitView: View {
                                 Text(allocation.drCr == .credit ? allocation.amount.toString(places: 2, exact: true, blankIfZero: true) : "")
                                     .frame(maxWidth: .infinity, alignment: .trailing)
                                 Leading {
+                                    Spacer().frame(width: 25)
+                                    info(for: allocation)
+                                        .popover(item: $allocationInfo) { allocation in
+                                            MiddleCenteredText(text: allocation.notes).padding(10)
+                                        }
                                     Spacer().frame(width: 10)
                                     insert(before: allocation)
                                     Spacer().frame(width: 10)
                                     remove(allocation: allocation)
                                 }
-                                    .frame(maxWidth: .infinity, alignment: .leading)
+                                .frame(maxWidth: .infinity, alignment: .center)
                             }
                             .onTapGesture {
                                 selected = allocation
                             }
                         }
+                        .reorderable()
                     }
                     .padding(.horizontal)
+                    .reorderContainer(for: LineAllocation.self) { difference in
+                        apply(difference)
+                    }
                     .font(inputFont)
                     LazyVGrid(columns: columns, spacing: 5) {
                         Group {
@@ -418,10 +432,12 @@ struct LineSplitView: View {
                             Text("")
                                 .frame(maxWidth: .infinity, alignment: .trailing)
                             Leading {
+                                Spacer().frame(width: 25)
+                                Spacer().frame(width: 12)
                                 Spacer().frame(width: 10)
                                 insert(before: nil)
                             }
-                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .frame(maxWidth: .infinity, alignment: .center)
                         }
                     }
                     .padding(.horizontal)
@@ -441,8 +457,12 @@ struct LineSplitView: View {
                 new.copy(from: allocation, copyMO: false)
                 allocations.append(new)
             }
-            if allocations.count == 1 && allocations[0].drCr == line.drCr &&  allocations[0].amount == line.amount {
-                // selected = currentAllocations[0]
+            if allocations.isEmpty {
+                let new = LineAllocation(statementLine: line.line, expenseCode: ExpenseCode(code: "", desc: "Click to select expense code"), drCr: line.drCr, notes: "")
+                allocations.append(new)
+                selected = new
+            } else if allocations.count == 1 && allocations[0].drCr == line.drCr &&  allocations[0].amount == line.amount {
+                selected = allocations[0]
             }
         }
         .sheet(item: $selected, onDismiss: {
@@ -453,7 +473,29 @@ struct LineSplitView: View {
         }
         .focusEffectDisabled()
     }
-
+    
+    private func apply(_ difference: ReorderDifference<UUID, ReorderableSingleCollectionIdentifier>) {
+        if let sourceId = difference.sources.first {
+            
+        }
+    }
+    
+    func info(for allocation: LineAllocation) -> some View {
+        HStack {
+            if allocation.notes.trim() != "" {
+                Button {
+                    allocationInfo = allocation
+                } label: {
+                    Image(systemName: "info.circle").foregroundColor(Palette.alternate.themeText)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+            } else {
+                EmptyView()
+            }
+        }
+        .frame(width: 12)
+    }
     
     func remove(allocation: LineAllocation) -> some View {
         Button {
@@ -465,6 +507,7 @@ struct LineSplitView: View {
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .frame(width: 12)
     }
     
     func insert(before: LineAllocation?) -> some View {
@@ -478,6 +521,7 @@ struct LineSplitView: View {
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .frame(width: 12)
     }
     
     func backAction()->(Bool) {
@@ -641,8 +685,8 @@ struct ExpenseCodeResultsView : View {
                                         Spacer()
                                         HStack {
                                             Spacer().frame(width: 10)
-                                            Text(expenseCode.code)
-                                                .frame(width: 50)
+                                            LeadingText(expenseCode.code)
+                                                .frame(width: 70)
                                             Spacer().frame(width: 10)
                                             Text(expenseCode.desc)
                                                 .foregroundColor(color.themeText)
