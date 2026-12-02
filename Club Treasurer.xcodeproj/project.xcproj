@@ -14,6 +14,12 @@
     {
       "kind": "local",
       "path": "../ModelGenerator",
+    }, {
+      "kind": "remote",
+      "repository": "https://github.com/jmcnamara/libxlsxwriter",
+      "version": {
+        "up-to-next-major-version": "1.0.0",
+      },
     },
   ],
   "files": [
@@ -162,6 +168,13 @@
         "compile-sources",
         "frameworks",
         "resources",
+      ],
+      "package-product-members": [
+        {
+          "package": "libxlsxwriter",
+          "product-name": "libxlsxwriter",
+          "build-phase": { "build-phase": "frameworks" },
+        },
       ],
       "build-settings": {
         "ASSETCATALOG_COMPILER_APPICON_NAME": "AppIcon",

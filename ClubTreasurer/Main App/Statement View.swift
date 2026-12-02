@@ -382,12 +382,12 @@ struct LineSplitView: View {
                 
                 Spacer().frame(height: 30)
                 Leading {
-                    Display(title: "Total \(line.drCr.string) amount", field: line.amount.toString(places: 2, exact: true), leadingSpace: 30, width: 80, inlineTitleWidth: 200)
+                    Display(title: "Total \(line.drCr.string) amount", field: line.amount.toString(places: 2, exact: true), leadingSpace: 30, width: 140, inlineTitleWidth: 200)
                 }
                 Spacer().frame(height: 20)
                 Leading {
                     let textType = (line.amount == total ? ThemeTextType.normal : .strong)
-                    Display(title: "Outstanding \(line.drCr.string) amount", field: (line.amount - total).toString(places: 2, exact: true), leadingSpace: 30, width: 80, textType: textType, titleTextType: textType, inlineTitleWidth: 200)
+                    Display(title: "Outstanding \(line.drCr.string) amount", field: (line.amount - total).toString(places: 2, exact: true), leadingSpace: 30, width: 140, textType: textType, titleTextType: textType, inlineTitleWidth: 200)
                         .id(total)
                 }
                 Spacer().frame(height: 30)
@@ -475,7 +475,7 @@ struct LineSplitView: View {
                 allocations.append(new)
             }
             if allocations.isEmpty {
-                let new = LineAllocation(statementLine: line.line, expenseCode: ExpenseCode(code: "", desc: "Click to select expense code"), drCr: line.drCr, notes: "")
+                let new = LineAllocation(statementLine: line.line, expenseCode: ExpenseCode(code: "", desc: "Click to select expense code"), drCr: line.drCr, amount: line.amount, notes: "")
                 allocations.append(new)
                 selected = new
             } else if allocations.count == 1 && allocations[0].drCr == line.drCr &&  allocations[0].amount == line.amount {

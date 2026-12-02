@@ -1,0 +1,15 @@
+{
+  "originHash" : "8dfb1181419a9ba03c621cfe2221792c3551f9a7f75c41270ad2e865b4425e32",
+  "pins" : [
+    {
+      "identity" : "libxlsxwriter",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/jmcnamara/libxlsxwriter",
+      "state" : {
+        "revision" : "282500e0b792d2f8d26d21e75c077ee9a102db60",
+        "version" : "1.2.5"
+      }
+    }
+  ],
+  "version" : 3
+}
