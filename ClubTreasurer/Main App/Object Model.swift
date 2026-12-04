@@ -68,76 +68,102 @@ public class Model {
         get {
             var result = false
             if let entity = entity {
-                entity.forEach { (name, type, _, custom) in
+                entity.forEach { (name, type, isOptional, custom) in
                     if let managedObject = managedObject {
                         let moValue = managedObject.value(forKey: name)
                         let vmValue = self.value(forKey: name)
-                        switch type {
-                        case .int:
-                            if let vmValue = vmValue as? Int, let moValue = moValue as? Int {
-                                if vmValue != moValue {
-                                    result = true
-                                }
-                            } else if let vmValue = vmValue as? Int16, let moValue = moValue as? Int16 {
-                                if vmValue != moValue {
-                                    result = true
-                                }
-                            } else if let vmValue = vmValue as? Int32, let moValue = moValue as? Int32 {
-                                if vmValue != moValue {
-                                    result = true
-                                }
-                            } else if let vmValue = vmValue as? Int64, let moValue = moValue as? Int64 {
-                                if vmValue != moValue {
-                                    result = true
-                                }
-                            }
-                        case .string:
-                            if let vmValue = vmValue as? String, let moValue = moValue as? String {
-                                if vmValue != moValue {
-                                    result = true
-                                }
-                            }
-                        case .boolean:
-                            if let vmValue = vmValue as? Bool, let moValue = moValue as? Bool {
-                                if vmValue != moValue {
-                                    result = true
-                                }
-                            }
-                        case .date:
-                            if let vmValue = vmValue as? Date, let moValue = moValue as? Date {
-                                if vmValue != moValue {
-                                    result = true
-                                }
-                            }
-                        case .float:
-                            if let vmValue = vmValue as? Float, let moValue = moValue as? Float {
-                                if vmValue != moValue {
-                                    result = true
-                                }
-                            }
-                        case .uuid:
-                            if let vmValue = vmValue as? UUID, let moValue = moValue as? UUID {
-                                if vmValue != moValue {
-                                    result = true
-                                }
-                            }
-                        case .viewModel:
-                            if let vmValue = vmValue as? ViewModel, let moValue = moValue as? ViewModel {
-                                if !(vmValue.id == moValue.id) {
-                                    result = true
-                                }
-                            } else {
+                        if isOptional {
+                            if (vmValue == nil && moValue != nil) || (vmValue != nil && vmValue == nil) {
                                 result = true
                             }
-                        case .int16Enum:
-                            if let vmValue = (vmValue as? any Int16Enum), let moValue = (moValue as? any Int16Enum) {
-                                if !(vmValue.rawValue == moValue.rawValue) {
+                        }
+                        if result == false {
+                            switch type {
+                            case .int:
+                                if let vmValue = vmValue as? Int, let moValue = moValue as? Int {
+                                    if vmValue != moValue {
+                                        result = true
+                                    }
+                                } else if let vmValue = vmValue as? Int16, let moValue = moValue as? Int16 {
+                                    if vmValue != moValue {
+                                        result = true
+                                    }
+                                } else if let vmValue = vmValue as? Int32, let moValue = moValue as? Int32 {
+                                    if vmValue != moValue {
+                                        result = true
+                                    }
+                                } else if let vmValue = vmValue as? Int64, let moValue = moValue as? Int64 {
+                                    if vmValue != moValue {
+                                        result = true
+                                    }
+                                } else {
                                     result = true
                                 }
+                            case .string:
+                                if let vmValue = vmValue as? String, let moValue = moValue as? String {
+                                    if vmValue != moValue {
+                                        result = true
+                                    }
+                                } else {
+                                    result = true
+                                }
+                            case .boolean:
+                                if let vmValue = vmValue as? Bool, let moValue = moValue as? Bool {
+                                    if vmValue != moValue {
+                                        result = true
+                                    }
+                                } else {
+                                    result = true
+                                }
+                            case .date:
+                                if let vmValue = vmValue as? Date, let moValue = moValue as? Date {
+                                    if vmValue != moValue {
+                                        result = true
+                                    }
+                                } else {
+                                    result = true
+                                }
+                            case .float:
+                                if let vmValue = vmValue as? Float, let moValue = moValue as? Float {
+                                    if vmValue != moValue {
+                                        result = true
+                                    }
+                                } else {
+                                    result = true
+                                }
+                            case .uuid:
+                                if let vmValue = vmValue as? UUID, let moValue = moValue as? UUID {
+                                    if vmValue != moValue {
+                                        result = true
+                                    }
+                                }
+                            case .data:
+                                if let vmValue = vmValue as? Data, let moValue = moValue as? Data {
+                                    if vmValue != moValue {
+                                        result = true
+                                    }
+                                } else {
+                                    result = true
+                                }
+                            case .viewModel:
+                                if let vmValue = vmValue as? ViewModel, let moValue = moValue as? ViewModel {
+                                    if !(vmValue.id == moValue.id) {
+                                        result = true
+                                    }
+                                } else {
+                                    result = true
+                                }
+                            case .int16Enum:
+                                if let vmValue = (vmValue as? any Int16Enum), let moValue = (moValue as? any Int16Enum) {
+                                    if !(vmValue.rawValue == moValue.rawValue) {
+                                        result = true
+                                    }
+                                } else {
+                                    result = true
+                                }
+                            case .notSupported:
+                                fatalError("Attribute type not supported")
                             }
-                            
-                        case .notSupported:
-                            fatalError("Attribute type not supported")
                         }
                     } else {
                         result = true
@@ -148,6 +174,47 @@ public class Model {
             }
             return result
         }
+    }
+    
+    func stringValue(for name: String) -> String? {
+        var result: String? = nil
+        if let entity = entity {
+            if let attribute = entity.attributes.first(where: { ($0.equivalent ?? $0.name) == name }) {
+                switch attribute.equivalentType {
+                case .int:
+                    if let value = value(forKey: name) as? Int {
+                        result = value.toString()
+                    }
+                case .string:
+                    if let value = value(forKey: name) as? String {
+                        result = value
+                    }
+                case .boolean:
+                    if let value = value(forKey: name) as? Bool {
+                        result = (value ? "true" : "false")
+                    }
+                case .date:
+                    if let value = value(forKey: name) as? Date {
+                        result = value.toString()
+                    }
+                case .float:
+                    if let value = value(forKey: name) as? Float {
+                        result = value.toString(places: 2, exact: true)
+                    }
+                case .uuid:
+                    if let value = value(forKey: name) as? UUID {
+                        result = value.uuidString
+                    }
+                case .int16Enum:
+                    if let value = value(forKey: name) as? any Int16Enum {
+                        result = value.string
+                    }
+                default:
+                    break
+                }
+            }
+        }
+        return result
     }
     
     func revert() {
@@ -347,6 +414,7 @@ public enum EntityAttributeType {
     case date
     case float
     case uuid
+    case data
     case viewModel
     case int16Enum
     case notSupported
@@ -365,6 +433,8 @@ public enum EntityAttributeType {
             self = .float
         case .UUIDAttributeType:
             self = .uuid
+        case .binaryDataAttributeType:
+            self = .data
         default:
             self = .notSupported
         }
@@ -463,5 +533,5 @@ public class WrappedArray {
 }
 
 public protocol Int16Enum : RawRepresentable where RawValue == Int16 {
-    
+    var string: String {get}
 }

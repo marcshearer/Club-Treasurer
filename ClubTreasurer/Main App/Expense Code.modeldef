@@ -8,6 +8,6 @@ expenseCodeId,Expense Code ID,UUID,,,true,,,,unique,true
 code,Code,String,,,,,true,,unique,true
 desc,Description,String,,,,,true,,unique
 expenseSection,Expense Section,ViewModel,ExpenseSection,true,,,optional,,,,,,,,
-export,Export Code,String,,,,,optional,,
+export,Export Code,Int,,,,,optional,,
 sequence,Sequence,Int,,,,Int(Int16.max),optional,true,
 retired,Retired,Boolean,,,,,optional,,

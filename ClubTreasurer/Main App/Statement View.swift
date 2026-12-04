@@ -28,6 +28,7 @@ struct StatementView: View {
     private let uttypes = [UTType.data]
     @State private var status: String = ""
     @State private var data: [StatementLineExtension] = []
+    @State private var actionAttachmentLine: StatementLineExtension?
     
     private let id = statementViewId
     
@@ -42,12 +43,14 @@ struct StatementView: View {
         }
     }
     
-    let columns = [ GridItem(.fixed(80)), GridItem(.fixed(70)), GridItem(.flexible(minimum: 100, maximum: 600), spacing: 8, alignment: .leading), GridItem(.fixed(70)), GridItem(.fixed(70)), GridItem(.fixed(90)), GridItem(.fixed(80)) ]
+    let columns = [ GridItem(.fixed(80)), GridItem(.fixed(70)), GridItem(.flexible(minimum: 100, maximum: 600), spacing: 8, alignment: .leading), GridItem(.fixed(70)), GridItem(.fixed(70)), GridItem(.fixed(90)), GridItem(.fixed(100)) ]
     
     var body: some View {
         StandardView("Statement", slideInId: id) {
             VStack(spacing: 0) {
-                Banner(title: title, backAction: backAction, leftTitle: true)
+                let bannerOptions = [BannerOption(image: AnyView(Image(systemName: "rectangle.grid.3x3")), likeBack: true, action: { writeStatementExcel() })]
+                Banner(title: title, backAction: backAction, leftTitle: true, optionMode: .buttons, options: bannerOptions)
+                
                 InsetView(title: "Details", color: Palette.alternate) {
                     VStack(spacing: 0) {
                         Leading {
@@ -156,8 +159,9 @@ struct StatementView: View {
                                                     replaceAllocation(line: line, expenseCode: selectedExpenseCode)
                                                 }
                                             HStack {
-                                                Spacer().frame(width: 20)
+                                                Spacer().frame(width: 10)
                                                 split(line: line, allocations: allocations)
+                                                LineAttachmentView(line: line)
                                                 if !allocations.isEmpty {
                                                     remove(line: line, allocations: allocations)
                                                 }
@@ -337,6 +341,22 @@ struct StatementView: View {
         } else {
             statement.save()
             return true
+        }
+    }
+    
+    func writeStatementExcel() {
+        FileSystem.saveFile(title: "Generated Workbook Name", prompt: "Save", filename: "Club Treasurer Test.xlsx") { (url) in
+            Utility.mainThread {
+                let writer = Writer(statements: [statement])
+                writer.write(as: url.relativePath)
+                MessageBox.shared.show("Written Successfully", okAction: {
+                    
+                })
+                Utility.executeAfter(delay: 2) {
+                    
+                    MessageBox.shared.hide()
+                }
+            }
         }
     }
 }
@@ -794,5 +814,128 @@ struct Combined : Identifiable {
             result.append(Combined(expenseCode: code))
         }
         return result
+    }
+}
+
+struct LineAttachmentView: View {
+    @Bindable var line: StatementLineExtension
+    
+    @State var actionAttachmentLine: StatementLineExtension? = nil
+    
+    var body: some View {
+        VStack(spacing: 0) {
+            if line.attachmentUrl != nil {
+                Button {
+                    actionAttachmentLine = line
+                } label: {
+                    Image("paperclip.badge.eye")
+                        .foregroundStyle(.black, Palette.inset.themeText)
+                }
+            } else {
+                Button {
+                    findFile(completion: { (url, securityBookmark) in
+                        Utility.mainThread {
+                            line.securityBookmark = securityBookmark
+                            line.attachmentUrl = url.absoluteString
+                            line.line.save()
+                        }
+                    })
+                } label: {
+                    Image("paperclip.badge.plus")
+                        .foregroundStyle(.green, Palette.inset.themeText)
+                }
+            }
+        }
+        .popover(item: $actionAttachmentLine, arrowEdge: .top) { line in
+            AttachmentActionMenu(line: line, actionAttachmentLine: $actionAttachmentLine)
+        }
+    }
+    
+    private func findFile(relativeTo: URL? = nil,completion: @escaping (URL, Data)->()) {
+#if canImport(AppKit)
+        let openPanel = NSOpenPanel()
+        openPanel.allowsMultipleSelection = false
+        openPanel.canChooseDirectories = false
+        openPanel.canCreateDirectories = false
+        openPanel.canChooseFiles = true
+        openPanel.prompt = "Select target"
+        openPanel.level = .floating
+        openPanel.begin { result in
+            if result == .OK {
+                if !openPanel.urls.isEmpty {
+                    let url = openPanel.urls[0]
+                    do {
+                        let data = try url.bookmarkData(options: .withSecurityScope, includingResourceValuesForKeys: nil, relativeTo: relativeTo)
+                        completion(url, data)
+                    } catch {
+                        // Ignore error
+                        print(error.localizedDescription)
+                    }
+                }
+            }
+        }
+#endif
+    }
+}
+
+private struct AttachmentActionMenu : View {
+    @Bindable var line: StatementLineExtension
+    @Binding var actionAttachmentLine: StatementLineExtension?
+    
+    var body: some View {
+        VStack(spacing: 0) {
+            Middle(height: 35) {
+                CenteredText("Actions")
+            }
+            .palette(.banner)
+            HStack {
+                VStack(spacing: 0) {
+                    Middle {
+                        Leading {
+                            Spacer().frame(width: 30)
+                            Button { showAttachment(line: line) } label: { LeadingText("View attachment") }
+                        }
+                    }
+                    .frame(height: 30)
+                    Separator(padding: false)
+                    Middle {
+                        Leading {
+                            Spacer().frame(width: 30)
+                            Button { removeAttachment(line: line) } label: { LeadingText("Remove attachment") }
+                        }
+                    }
+                    .frame(height: 30)
+                    Separator(padding: false)
+                }
+            }
+            Spacer()
+        }
+        .frame(width: 180)
+        .buttonStyle(.plain)
+        .palette(.background)
+    }
+    
+    private func showAttachment(line: StatementLineExtension) {
+#if os(macOS)
+        // Shortcut to a local file
+        var isStale: Bool = false
+        do {
+            let url = try URL(resolvingBookmarkData: line.securityBookmark!, options: .withSecurityScope, bookmarkDataIsStale: &isStale)
+            if url.startAccessingSecurityScopedResource() {
+                NSWorkspace.shared.open(url)
+            }
+            url.stopAccessingSecurityScopedResource()
+        } catch {
+            return
+        }
+#endif
+        actionAttachmentLine = nil
+    }
+    
+    private func removeAttachment(line: StatementLineExtension) {
+        line.securityBookmark = nil
+        line.attachmentUrl = nil
+        line.line.save()
+        actionAttachmentLine = nil
     }
 }

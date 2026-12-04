@@ -21,7 +21,7 @@ extension StatementLine {
     }
 }
 
-@dynamicMemberLookup class StatementLineExtension: Identifiable {
+@Observable @dynamicMemberLookup class StatementLineExtension: Identifiable {
     var line: StatementLine
     var allocated: Bool = false
     var onChange: (()->())? = nil

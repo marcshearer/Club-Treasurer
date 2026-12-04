@@ -518,3 +518,29 @@ extension HashableObject {
         hasher.combine(ObjectIdentifier(self))
     }
 }
+
+extension URL {
+    func relativePath(fromDirectoryOf base: URL) -> String? {
+        if self.scheme == base.scheme, self.host == base.host {
+            
+            let targetComponents = self.standardized.pathComponents
+            let baseDirComponents = base.deletingLastPathComponent().standardized.pathComponents
+            
+            var commonCount = 0
+            while commonCount < targetComponents.count &&
+                    commonCount < baseDirComponents.count &&
+                    targetComponents[commonCount] == baseDirComponents[commonCount] {
+                commonCount += 1
+            }
+            
+            let upComponents = Array(repeating: "..", count: baseDirComponents.count - commonCount)
+            
+            let downComponents = targetComponents[commonCount...]
+            
+            let relativeComponents = upComponents + downComponents
+            return relativeComponents.isEmpty ? "." : relativeComponents.joined(separator: "/")
+        } else {
+            return nil
+        }
+    }
+}
