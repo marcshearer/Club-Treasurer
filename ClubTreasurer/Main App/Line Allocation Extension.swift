@@ -9,6 +9,10 @@ import SwiftUI
 
 extension LineAllocation {
     
+    static func sortOrder(_ first: LineAllocation, _ second: LineAllocation) -> Bool {
+        first.sequence < second.sequence
+    }
+    
     var signedAmount: Float { (drCr == .debit ? -1 : 1) * amount }
  
     func cascadeDelete() {

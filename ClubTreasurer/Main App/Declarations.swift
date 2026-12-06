@@ -76,6 +76,7 @@ let debugInputColors = false
 let rootViewId = UUID()
 let bankAccountViewId = UUID()
 let statementViewId = UUID()
+let exportViewId = UUID()
 
 // Localisable names
 

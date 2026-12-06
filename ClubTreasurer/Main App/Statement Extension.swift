@@ -8,7 +8,11 @@
 extension Statement {
     
     var lines: [StatementLine] {
-        MasterData.shared.statementLines.filter({ $0.statement == self}).sorted(by: {$0.sequence < $1.sequence})
+        MasterData.shared.statementLines.filter({ $0.statement == self}).sorted(by: {StatementLine.sortOrder($0, $1)})
+    }
+    
+    static func sortOrder(_ first: Statement, _ second: Statement) -> Bool {
+        first.statementDate < second.statementDate
     }
     
     public override func saveMessage(name: String) -> String {

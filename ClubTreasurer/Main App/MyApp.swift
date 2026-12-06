@@ -53,6 +53,10 @@ class MyApp {
     #endif
 
     public static var format: Format = .computer
+    
+    public static var bankAccounts: [BankAccount] {
+        MasterData.shared.bankAccounts.sorted(by: { BankAccount.sortOrder($0,$1)})
+    }
  
     public func start() {
         loadMasterData()

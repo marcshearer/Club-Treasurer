@@ -8,7 +8,11 @@
 extension BankAccount {
     
     var statements: [Statement] {
-        MasterData.shared.statements.filter({ $0.bankAccount == self}).sorted(by: {$0.statementDate > $1.statementDate})
+        MasterData.shared.statements.filter({ $0.bankAccount == self}).sorted(by: {Statement.sortOrder($0, $1)})
+    }
+    
+    static func sortOrder(_ first: BankAccount, _ second: BankAccount) -> Bool {
+        first.sequence < second.sequence
     }
     
     var status: String {

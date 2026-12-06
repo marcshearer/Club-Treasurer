@@ -11,13 +11,14 @@ enum Destination: Hashable {
     case root
     case bankAccount(bankAccount: BankAccount)
     case statement(statement: Statement)
+    case export
     case expenseSection
     case expenseCode
     case transType
     
     var navigate: Bool {
         switch self {
-        case .bankAccount, .statement, .expenseCode, .expenseSection:
+        case .bankAccount, .statement, .expenseCode, .expenseSection, .export:
             true
         default:
             false
@@ -36,13 +37,15 @@ struct RootView : View {
     var body: some View {
         StandardView("Root View", slideInId: id, navigation: true, path: $path) {
             VStack {
-                let bannerOptions = [BannerOption(text: "Expense Sections", likeBack: true, menu: true,
+                let bannerOptions = [BannerOption(image: AnyView(Image(systemName: "rectangle.grid.3x3")), likeBack: true, menu: false,
+                                                  action: {path.append(Destination.export)}),
+                                     BannerOption(text: "Expense Sections", likeBack: true, menu: true,
                                                   action: {path.append(Destination.expenseSection)}),
                                      BannerOption(text: "Expense Codes", likeBack: true, menu: true,
                                                   action: {path.append(Destination.expenseCode)}),
                                      BannerOption(text: "Transaction Types", likeBack: true, menu: true,
                                                   action: {path.append(Destination.transType)})]
-                Banner(title: Binding.constant("Club Treasurer"), logo: "Logo", back: false, optionMode: .menu, menuImage: AnyView(Image(systemName: "gearshape")), menuTitle: "Setup", menuId: id, options: bannerOptions)
+                Banner(title: Binding.constant("Club Treasurer"), logo: "Logo", back: false, optionMode: .both, menuImage: AnyView(Image(systemName: "gearshape")), menuTitle: "Setup", menuId: id, options: bannerOptions)
                 HStack {
                     Spacer().frame(width: 5)
                     VStack {
@@ -97,6 +100,8 @@ struct RootView : View {
             result = BankAccountView(newAccount: bankAccount.managedObject == nil, bankAccount: bankAccount, path: $path)
         case .statement(let statement):
             result = StatementView(newStatement: statement.managedObject == nil, statement: statement, path: $path)
+        case .export:
+            result = ExportView()
         case .expenseSection:
             result = ExpenseSectionSetupView()
         case .expenseCode:
@@ -147,9 +152,5 @@ struct RootView : View {
         .onTapGesture {
             path.append(Destination.bankAccount(bankAccount: selectedBankAccount))
         }
-    }
-    
-    func deleteBankAccount() {
-        
     }
 }

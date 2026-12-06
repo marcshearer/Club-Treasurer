@@ -10,7 +10,11 @@ import Foundation
 extension StatementLine {
     
     var allocations: [LineAllocation] {
-        MasterData.shared.lineAllocations.filter({ $0.statementLine == self})
+        MasterData.shared.lineAllocations.filter({ $0.statementLine == self}).sorted(by: { LineAllocation.sortOrder($0, $1) })
+    }
+    
+    static func sortOrder(_ first: StatementLine, _ second: StatementLine) -> Bool {
+        first.sequence < second.sequence
     }
     
     func cascadeDelete() {
@@ -64,36 +68,3 @@ extension StatementLine {
         line[keyPath: keyPath]
     }
 }
-
-
-/*class StatementLineExtension : StatementLine {
-    var allocated: Bool = false
-    var onChange: (()->())? = nil
-    
-    init(_ line: StatementLine, onChange: (()->())? = nil) {
-        super.init()
-        self.onChange = onChange
-        self.managedObject = line.managedObject
-        self.revert()
-        updateAllocated()
-    }
-    
-    func updateAllocated() {
-        let allocatedAmount = allocations.reduce(0) {($0 + ($1.amount * $1.drCr.mult)) }
-        self.allocated = (self.amount * self.drCr.mult) == allocatedAmount
-        onChange?()
-    }
-    
-    internal static func == (lhs: StatementLineExtension, rhs: StatementLineExtension) -> Bool {
-        return lhs.id == rhs.id
-    }
-    
-    internal static func == (lhs: StatementLineExtension, rhs: StatementLine) -> Bool {
-        return lhs.id == rhs.id
-    }
-    
-    internal static func == (lhs: StatementLine, rhs: StatementLineExtension) -> Bool {
-        return lhs.id == rhs.id
-    }
-}
-*/

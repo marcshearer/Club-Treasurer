@@ -58,7 +58,7 @@ struct Display : View {
                         .frame(width: inlineTitleWidth)
                         .frame(height: height).layoutPriority(999)
                         .if(debugInputColors) { view in view.background(Color.yellow)}
-                        Spacer().frame(width: 14)
+                        Spacer().frame(width: 10)
                             .if(debugInputColors) { view in view.background(Color.cyan)}
                     }
                     HStack {

@@ -84,6 +84,7 @@
                 { "path": "input Number Mac.swift", "target-membership": [ "ClubTreasurer/compile-sources" ] },
                 { "path": "Input Toggle.swift", "target-membership": [ "ClubTreasurer/compile-sources" ] },
                 { "path": "Input Title.swift", "target-membership": [ "ClubTreasurer/compile-sources" ] },
+                { "path": "Input Date.swift", "target-membership": [ "ClubTreasurer/compile-sources" ] },
                 { "path": "Clickable Text.swift", "target-membership": [ "ClubTreasurer/compile-sources" ] },
                 { "path": "View Wrappers.swift", "target-membership": [ "ClubTreasurer/compile-sources" ] },
                 { "path": "Inset View.swift", "target-membership": [ "ClubTreasurer/compile-sources" ] },
@@ -143,6 +144,7 @@
                 { "path": "Root View.swift", "target-membership": [ "ClubTreasurer/compile-sources" ] },
                 { "path": "Bank Account View.swift", "target-membership": [ "ClubTreasurer/compile-sources" ] },
                 { "path": "Statement View.swift", "target-membership": [ "ClubTreasurer/compile-sources" ] },
+                { "path": "Export View.swift", "target-membership": [ "ClubTreasurer/compile-sources" ] },
               ],
             }, {
               "kind": "group",
