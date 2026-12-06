@@ -61,11 +61,11 @@ struct BankAccountView: View {
     func backAction()->(Bool) {
         if message != "" {
             if newAccount {
-                MessageBox.shared.show("Some data is not valid (\(message)).\n\nEither press Re-edit to correct the data, or press Cancel to abandon the account creation.", cancelText: "Re-edit", okText: "Cancel", okAction: {
+                MessageBox.shared.show("Some data is not valid (\(message)).\n\nEither press Re-edit to correct the data, or press Cancel to abandon the account creation.", cancelText: "Re-edit", okText: "Cancel", okDestructive: true, okAction: {
                     dismiss()
                 })
             } else {
-                MessageBox.shared.show("Some data is not valid (\(message)).\n\nEither press Re-edit to correct the data, or press Cancel to undo any changes.", cancelText: "Re-edit", okText: "Cancel", okAction: {
+                MessageBox.shared.show("Some data is not valid (\(message)).\n\nEither press Re-edit to correct the data, or press Cancel to undo any changes.", cancelText: "Re-edit", okText: "Cancel", okDestructive: true, okAction: {
                     bankAccount.revert()
                     dismiss()
                 })
@@ -104,7 +104,7 @@ struct BankAccountView: View {
                 Spacer()
                 Trailing {
                     Button {
-                        MessageBox.shared.show("This will delete the statement and all statement detail\n\nAre you sure you want to do this?", cancelText: "Cancel", okText: "Delete", okAction: {
+                        MessageBox.shared.show("This will delete the statement and all statement detail\n\nAre you sure you want to do this?", cancelText: "Cancel", okText: "Delete", okDestructive: true, okAction: {
                             selectedStatement.cascadeDelete()
                         })
                     } label: {

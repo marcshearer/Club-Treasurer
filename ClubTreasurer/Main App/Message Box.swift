@@ -22,7 +22,7 @@ import SwiftUI
 
     public var isShown: Bool { MessageBox.shared.text != nil }
     
-    public func show(_ text: String, if showMessage: Bool = true,  cancelText: String? = nil, okText: String? = "Close", okDestructive: Bool = true, showIcon: Bool = false, showVersion: Bool = false, cancelAction: (()->())? = nil, okAction: (()->())? = nil) {
+    public func show(_ text: String, if showMessage: Bool = true,  cancelText: String? = nil, okText: String? = "Close", okDestructive: Bool = false, showIcon: Bool = false, showVersion: Bool = false, cancelAction: (()->())? = nil, okAction: (()->())? = nil) {
         if showMessage {
             MessageBox.shared.text = text
             MessageBox.shared.okText = okText
@@ -109,10 +109,10 @@ struct MessageBoxView: View {
                                 values.cancelAction?()
                             } label: {
                                 Text(cancelText)
-                                    .foregroundColor(Palette.highlightButton.text)
+                                    .foregroundColor(Palette.enabledButton.text)
                                     .font(.callout).minimumScaleFactor(0.5)
                                     .frame(width: 100, height: 30)
-                                    .background(Palette.highlightButton.background)
+                                    .background(Palette.enabledButton.background)
                                     .cornerRadius(15)
                             }
                         }

@@ -62,7 +62,7 @@ struct ExpenseSectionSetupView: View {
             // If it is not used in an Expense Code go ahead and delete it
             let isUsed = MasterData.shared.expenseCodes.contains(where: {$0.expenseSection == removeExpenseSection})
             if !isUsed {
-                MessageBox.shared.show("This will delete the expense section permanently. Are you sure you want to do this?", cancelText: "Cancel", okText: "Delete", okAction: {
+                MessageBox.shared.show("This will delete the expense section permanently. Are you sure you want to do this?", cancelText: "Cancel", okText: "Delete", okDestructive: true, okAction: {
                     if let expenseSection = ExpenseSection.expenseSection(id: removeExpenseSection.expenseSectionId) {
                         expenseSection.remove()
                     }

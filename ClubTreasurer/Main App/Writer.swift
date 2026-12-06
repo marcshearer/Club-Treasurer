@@ -104,10 +104,13 @@ class Column {
     }
 }
 
+let allStatements = "All Statements"
+
 class Writer: WriterBase {
     var statements: [Statement]
     var summary: SummaryWriter!
     var data: DataWriter!
+    var statementList: StatementListWriter!
     var filename: String!
     var unallocatedExpenseSection: ExpenseSection!
     var unallocatedExpenseCode: ExpenseCode!
@@ -117,11 +120,12 @@ class Writer: WriterBase {
         super.init()
         summary = SummaryWriter(writer: self)
         data = DataWriter(writer: self)
+        statementList = StatementListWriter(writer: self)
         unallocatedExpenseSection = ExpenseSection(code: "Unalloc", desc: "Unallocated", sequence: Int(Int16.max))
         unallocatedExpenseCode = ExpenseCode(code: "Unalloc", desc: "Unallocated", expenseSection: unallocatedExpenseSection, export: 999999, sequence: Int(Int16.max))
     }
     
-    func write(as filename: String) {
+    func write(as filename: String) -> Bool {
         // Create workbook
         self.filename = filename
         self.workbook = workbook_new(filename)
@@ -129,6 +133,7 @@ class Writer: WriterBase {
         // Create worksheets
         summary.prepare(workbook: workbook)
         data.prepare(workbook: workbook)
+        statementList.prepare(workbook: workbook)
         
         if let vbaProjectPath = Bundle.main.path(forResource: "ClubTreasurer", ofType: "bin") {
             _ = vbaProjectPath.withCString { vbaProjectPath in
@@ -137,11 +142,15 @@ class Writer: WriterBase {
         }
         
         // Process data
+        statementList.write(statements: statements)
         data.write(statements: statements)
         summary.write()
         
+        worksheet_hide(statementList.worksheet)
+        
         // Finish up
-        workbook_close(workbook)
+        let error = workbook_close(workbook)
+        return (error == LXW_NO_ERROR)
     }
     
     func titleFormat(_ column: Column) -> UnsafeMutablePointer<lxw_format>? {
@@ -158,9 +167,17 @@ class Writer: WriterBase {
 class SummaryWriter : WriterBase {
     override var name: String { "Summary" }
     
-    var headerRow = 0
-    var dataStartRow = 1
-    var dataRow = 1
+    var expenseDropdownRow = 1
+    var expenseDropdownHeadingColumn = 6
+    var expenseDropdownColumn = 7
+
+    var statementDropdownRow = 1
+    var statementDropdownHeadingColumn = 1
+    var statementDropdownColumn = 2
+
+    var headerRow = 3
+    var dataStartRow = 4
+    var dataRow = 4
  
     var summaryStartColumn = 0
     var detailStartColumn = 6
@@ -173,11 +190,32 @@ class SummaryWriter : WriterBase {
     }
     
     func write() {
-        columns = [Column(id: .expenseSection, title: "Section", dataTable: .expenseSection, dataColumn: "desc", format: formatBold, width: 20),
+        
+        columns = [Column(id: .expenseSection, title: "Section", dataTable: .expenseSection, dataColumn: "desc", format: formatBold, width: 16),
                    Column(id: .expenseCode, title: "Expense Code", dataTable: .expenseCode, dataColumn: "code", width: 10),
-                   Column(id: .expenseDescription, title: "Expense Description", dataTable: .expenseCode, dataColumn: "desc", width: 30),
+                   Column(id: .expenseDescription, title: "Expense Description", dataTable: .expenseCode, dataColumn: "desc", width: 25),
                    Column(id: .expenseNumber, title: "Expense Number",cellType: .integer, dataTable: .expenseCode, dataColumn: "export", width: 8),
                    Column(id: .allocNetAmount, title: "Total Net Amount", cellType: .floatFormula, calculation: allocNetAmountCalculation, format: formatZeroFloat, width: 10)]
+        
+        // Setup data
+        var data = MasterData.shared.expenseCodes.sorted(by: { ExpenseCode.sortOrder($0, $1) })
+        data.append(writer.unallocatedExpenseCode)
+        
+        // Setup sheet
+        freezePanes(worksheet: worksheet, row: dataRow, column: summaryStartColumn + findColumn(columns, .allocNetAmount))
+        
+        // Merge expense code dropdown cell with next and put in data validation and an outline
+        write(worksheet: worksheet, row: expenseDropdownRow, column: expenseDropdownHeadingColumn, string: "Detail selection:", format: formatBold)
+        mergeCells(worksheet: worksheet, row: expenseDropdownRow, column: expenseDropdownColumn, toColumn: expenseDropdownColumn + 1)
+        write(worksheet: worksheet, row: expenseDropdownRow, column: expenseDropdownColumn, string: data.first!.desc, format: formatCenteredBold)
+        setDataValidation(row: expenseDropdownRow, column: expenseDropdownColumn, formula: "=ExpenseDropdownList")
+        setConditionalFormat(worksheet: worksheet, fromRow: expenseDropdownRow, fromColumn: expenseDropdownColumn, toRow: expenseDropdownRow, toColumn: expenseDropdownColumn + 1, formula: "TRUE", format: formatAllThickLines!)
+        
+        // Set up statement dropdown putting in data validation and an outline
+        write(worksheet: worksheet, row: statementDropdownRow, column: statementDropdownHeadingColumn, string: "Statement:", format: formatBold)
+        write(worksheet: worksheet, row: statementDropdownRow, column: statementDropdownColumn, string: allStatements, format: formatCenteredBold)
+        setDataValidation(row: statementDropdownRow, column: statementDropdownColumn, formula: "=StatementDropdownList")
+        setConditionalFormat(worksheet: worksheet, fromRow: statementDropdownRow, fromColumn: statementDropdownColumn, toRow: statementDropdownRow, toColumn: statementDropdownColumn, formula: "TRUE", format: formatAllThickLines!)
         
         // Writer summary column headings
         for (index, column) in columns.enumerated() {
@@ -188,8 +226,6 @@ class SummaryWriter : WriterBase {
         }
         
         // Write summary data
-        var data = MasterData.shared.expenseCodes.sorted(by: { ExpenseCode.sortOrder($0, $1) })
-        data.append(writer.unallocatedExpenseCode)
         var lastSection: ExpenseSection? = nil
         for expenseCode in data {
             let newSection = expenseCode.expenseSection != lastSection
@@ -207,12 +243,17 @@ class SummaryWriter : WriterBase {
         }
         
         // Underline end of section
-        let checkUnderlineCell = cell(dataStartRow, summaryStartColumn, columnFixed: true)
-        let formula = "=OR(ROW(\(checkUnderlineCell))>\(dataRow),\(checkUnderlineCell)<>\"\")"
-        setConditionalFormat(worksheet: worksheet, fromRow: dataStartRow - 1, fromColumn: summaryStartColumn, toRow: dataRow - 1, toColumn: summaryStartColumn + columns.count - 1, formula: formula, format: formatUnderline!)
+        let checkUnderlineCell = cell(dataStartRow + 1, summaryStartColumn, columnFixed: true)
+        let formula = "=OR(ROW(\(checkUnderlineCell))=\(dataRow + 1),\(checkUnderlineCell)<>\"\")"
+        setConditionalFormat(worksheet: worksheet, fromRow: dataStartRow, fromColumn: summaryStartColumn, toRow: dataRow - 1, toColumn: summaryStartColumn + columns.count - 1, formula: formula, format: formatUnderline!)
         
         // Put a line down the left of the last cell
         setConditionalFormat(worksheet: worksheet, fromRow: headerRow, fromColumn: summaryStartColumn + columns.count, toRow: dataRow - 1, toColumn: columns.count, formula: "TRUE", format: formatLeftline!)
+        
+        // Define name for expense dropdown list
+        let expenseColumn = summaryStartColumn + findColumn(columns, .expenseDescription)
+        workbook_define_name(writer.workbook, "ExpenseDropdownList", "=\(cell(writer: self, dataStartRow, rowFixed: true, expenseColumn, columnFixed: true)):\(cell(writer: self, dataRow - 1, rowFixed: true, expenseColumn, columnFixed: true))")
+
         
         // Setup detail columns
         let dataLookupColumns = [findColumn(writer.data.columns, .statement),
@@ -228,9 +269,9 @@ class SummaryWriter : WriterBase {
         
         // Writer detail column headings
         for (index, dataColumn) in dataLookupColumns.enumerated() {
-            // Set column - Need to set the format for the entire column
+            // Set column - Need to set the format for the entire column - also hide special hyperlink column
             let column = writer.data.columns[abs(dataColumn)]
-            setColumn(worksheet: worksheet, column: detailStartColumn + index, width: column.width, format: column.format ?? formatFrom(cellType: column.cellType))
+            setColumn(worksheet: worksheet, column: detailStartColumn + index, width: column.width, hidden: (dataColumn > 0 && column.id == .attachment), format: column.format ?? formatFrom(cellType: column.cellType))
             
             // Set title
             let titleCell = cell(writer: writer.data, writer.data.headerRow, rowFixed: true, abs(dataColumn), columnFixed: true)
@@ -245,35 +286,47 @@ class SummaryWriter : WriterBase {
                     for row in dataStartRow..<(dataStartRow + 100) {
                         let hiddenColumn = dataLookupColumns.firstIndex(where: {$0 > 0 && writer.data.columns[$0].id == .attachment})!
                         let cell = cell(row, detailStartColumn + hiddenColumn, columnFixed: true)
-                        let formula = "=IF(IF(\(cell)=\"\",\"\",INDIRECT(\(cell)))=\"\",\"\",HYPERLINK(\"#\"&\(cell),\"Go to link\"))"
+                        let formula = "=IF(\(cell)=\"\",\"\",IF(OR(ROW(INDIRECT(\(cell)))=1,INDIRECT(\(cell))=\"\"),\"\",HYPERLINK(\"#\"&\(cell),\"Go to link\")))"
                         write(cellType: .stringFormula, worksheet: worksheet, row: row, column: detailStartColumn + index, content: formula)
                     }
                 } else {
                     // Other colums including hidden column
-                    let lookupColumn = summaryStartColumn + findColumn(columns, .expenseCode)
+                    let statementDropdownCell = cell(statementDropdownRow, rowFixed: true, statementDropdownColumn, columnFixed: true)
                     if column.id == .attachment {
+                        let expenseFilter = filteredDataColumn(target: column.id, lookupRow: expenseDropdownRow, lookupColumn: expenseDropdownColumn, lookupRowFixed: true, notFound: "\"\"", rowOnly: true)
+                        let statementFilter =  filteredDataColumn(target: .statement, lookupRow: expenseDropdownRow, lookupColumn: expenseDropdownColumn, lookupRowFixed: true, notFound: "\"\"")
                         let targetColumn = writer.data.columns.firstIndex(where: {$0.id == .attachment})!
-                        let formula = "=ADDRESS(\(filteredDataColumn(target: column.id, lookupRow: 1, lookupColumn: lookupColumn, notFound: "\"\"", rowOnly: true))),\(targetColumn + 1),,,\"\(writer.data.name)\")"
+                        let formula = "=ADDRESS(\(filter)(\(expenseFilter)),OR(\(statementDropdownCell)=\"\(allStatements)\",\(statementFilter))=\(statementDropdownCell)),1),\(targetColumn + 1),,,\"\(writer.data.name)\")"
                         write(cellType: .string.forceFormula, worksheet: worksheet, row: dataStartRow, column: detailStartColumn + index, content: formula, dynamic: true)
                     } else {
-                        let formula = "=\(filteredDataColumn(target: column.id, lookupRow: 1, lookupColumn: lookupColumn, notFound: "\"\"")))"
+                        let expenseFilter = filteredDataColumn(target: column.id, lookupRow: expenseDropdownRow, lookupColumn: expenseDropdownColumn, lookupRowFixed: true, notFound: "\"\"")
+                        let statementFilter =  filteredDataColumn(target: .statement, lookupRow: expenseDropdownRow, lookupColumn: expenseDropdownColumn, lookupRowFixed: true, notFound: "\"\"")
+                        let formula = "=\(filter)(\(expenseFilter)),OR(\(statementDropdownCell)=\"\(allStatements)\",\(statementFilter))=\(statementDropdownCell)),\"\")"
                         write(cellType: column.cellType.forceFormula, worksheet: worksheet, row: dataStartRow, column: detailStartColumn + index, content: formula, dynamic: true, format: column.format)
                     }
                 }
             }
+            
+            // Underline header row (thick)
+            setConditionalFormat(worksheet: worksheet, fromRow: headerRow - 1, fromColumn: summaryStartColumn, toRow: headerRow - 1, toColumn: detailStartColumn + dataLookupColumns.count - 1, formula: "TRUE", format: formatThickUnderline!)
+            
+            // Set selection to dropdown
+            setSelection(worksheet: worksheet, row: expenseDropdownRow, column: expenseDropdownColumn)
         }
         
         func allocNetAmountCalculation(row: Int, column: Int) -> String {
-            let formula = "=SUM(\(filteredDataColumn(target: .allocNetAmount, lookupRow: row, lookupColumn: summaryStartColumn + findColumn(columns, .expenseCode), notFound: "0"))))"
+            let statementDropdownCell = cell(statementDropdownRow, rowFixed: true, statementDropdownColumn, columnFixed: true)
+            let expenseFilter = filteredDataColumn(target: .allocNetAmount, lookupRow: row, lookupColumn: summaryStartColumn + findColumn(columns, .expenseDescription), lookupRowFixed: false, notFound: "0")
+            let statementFilter = filteredDataColumn(target: .statement, lookupRow: row, lookupColumn: summaryStartColumn + findColumn(columns, .expenseDescription), lookupRowFixed: true, notFound: "0")
+            let formula = "=SUM(\(filter)(\(expenseFilter)),OR(\(statementDropdownCell)=\"\(allStatements)\",\(statementFilter))=\(statementDropdownCell)),0))"
             return formula
         }
         
-        func filteredDataColumn(target: ColumnId, lookupRow: Int, lookupColumn: Int, notFound: String, rowOnly: Bool = false) -> String {
-            let expenseCodeColumnRef = findColumn(writer.data.columns, .expenseCode)
+        func filteredDataColumn(target: ColumnId, lookupRow: Int, lookupColumn: Int, lookupRowFixed: Bool, notFound: String, rowOnly: Bool = false) -> String {
+            let expenseCodeColumnRef = findColumn(writer.data.columns, .expenseDescription)
             let targetColumnRef = findColumn(writer.data.columns, target)
             let expenseColumn = cell(writer: writer.data, nil, expenseCodeColumnRef, columnFixed: true) + ":" + cell(nil, expenseCodeColumnRef, columnFixed: true)
-            let lookupCell = cell(lookupRow, lookupColumn, columnFixed: true)
-            
+            let lookupCell = cell(lookupRow, rowFixed: lookupRowFixed, lookupColumn, columnFixed: true)
             let targetColumn = cell(writer: writer.data, nil, targetColumnRef, columnFixed: true) + ":" + cell(nil, targetColumnRef, columnFixed: true)
             var target = ""
             if rowOnly {
@@ -290,7 +343,7 @@ class SummaryWriter : WriterBase {
 // MARK: - Data
 
 class DataWriter : WriterBase {
-    override var name: String { "Data" }
+    override var name: String { "Raw Data" }
     
     var headerRow = 0
     var dataRow = 1
@@ -366,6 +419,36 @@ class DataWriter : WriterBase {
     }
 }
 
+// MARK: - Statement list
+
+class StatementListWriter : WriterBase {
+    override var name: String { "Statements" }
+    
+    var statementStartRow = 0
+    var statementRow = 0
+    var statementColumn = 0
+           
+    init(writer: Writer) {
+        super.init(writer: writer)
+        self.workbook = workbook
+    }
+    
+    func write(statements: [Statement]) {
+        
+        statementRow = 0
+        write(worksheet: worksheet, row: statementRow, column: statementColumn, string: "All statements")
+        statementRow += 1
+        for statement in statements {
+            write(worksheet: worksheet, row: statementRow, column: statementColumn, string: statement.desc)
+            statementRow += 1
+        }
+        
+        workbook_define_name(writer.workbook, "StatementDropdownList", "=\(cell(writer: self, statementStartRow, rowFixed: true, statementColumn, columnFixed: true)):\(cell(writer: self, statementRow - 1, rowFixed: true, statementColumn, columnFixed: true))")
+        workbook_define_name(writer.workbook, "Statements", "=\(cell(writer: self, statementStartRow + 1, rowFixed: true, statementColumn, columnFixed: true)):\(cell(writer: self, statementRow - 1, rowFixed: true, statementColumn, columnFixed: true))")
+    }
+}
+
+
 // MARK: - Writer base class
 
 class WriterBase {
@@ -431,7 +514,9 @@ class WriterBase {
     var formatBodyFloat: UnsafeMutablePointer<lxw_format>?
     var formatBodyNumeric: UnsafeMutablePointer<lxw_format>?
     var formatUnderline: UnsafeMutablePointer<lxw_format>?
+    var formatThickUnderline: UnsafeMutablePointer<lxw_format>?
     var formatLeftline: UnsafeMutablePointer<lxw_format>?
+    var formatAllThickLines: UnsafeMutablePointer<lxw_format>?
     var formatHyperlink: UnsafeMutablePointer<lxw_format>?
     
     var name: String { fatalError() }
@@ -494,7 +579,9 @@ class WriterBase {
             self.formatBodyFloat = writer.formatBodyFloat
             self.formatBodyNumeric = writer.formatBodyNumeric
             self.formatUnderline = writer.formatUnderline
+            self.formatThickUnderline = writer.formatThickUnderline
             self.formatLeftline = writer.formatLeftline
+            self.formatAllThickLines = writer.formatAllThickLines
             self.formatHyperlink = writer.formatHyperlink
         }
     }
@@ -781,6 +868,12 @@ class WriterBase {
         }
     }
     
+    func setSelection(worksheet: UnsafeMutablePointer<lxw_worksheet>?, row: Int, column: Int) {
+        let row = lxw_row_t(Int32(row))
+        let column = lxw_col_t(Int32(column))
+        worksheet_set_selection(worksheet, row, column, row, column)
+    }
+    
     func setDataValidation(row: Int, column: Int, formula: String, warning: Bool = false) {
         let row = lxw_row_t(Int32(row))
         let column = lxw_col_t(Int32(column))
@@ -822,6 +915,14 @@ class WriterBase {
         } else {
             worksheet_set_row_opt(worksheet, row, height, format, nil)
         }
+    }
+    
+    func mergeCells(worksheet: UnsafeMutablePointer<lxw_worksheet>?, row: Int, column: Int, toRow: Int? = nil, toColumn: Int? = nil, format: UnsafeMutablePointer<lxw_format>? = nil) {
+        let toRow = lxw_row_t(Int32(toRow ?? row))
+        let toColumn = lxw_col_t(Int32(toColumn ?? column))
+        let row = lxw_row_t(Int32(row))
+        let column = lxw_col_t(Int32(column))
+        worksheet_merge_range(worksheet, row, column, toRow, toColumn, "", format)
     }
     
     func freezePanes(worksheet: UnsafeMutablePointer<lxw_worksheet>?, row: Int, column: Int) {
@@ -882,7 +983,9 @@ class WriterBase {
         formatBodyNumeric = formatBodyCenteredString
         
         formatUnderline = format(edges: [.bottom], weight: .thin)
+        formatThickUnderline = format(align: .right, number: "0.00;-0.00;", edges: [.bottom], weight: .thick)
         formatLeftline = format(edges: [.leading], weight: .thin)
+        formatAllThickLines = format(edges: [.leading, .trailing, .top, .bottom], weight: .thick)
         
         formatHyperlink = format(fontColor: .hyperlink, underline: true)
     }

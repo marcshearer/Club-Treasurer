@@ -328,11 +328,11 @@ struct StatementView: View {
     func backAction()->(Bool) {
         if message != "" {
             if newStatement {
-                MessageBox.shared.show("Some data is not valid (\(message)).\n\nEither press Re-edit to correct the data, or press Cancel to abandon the account creation.", cancelText: "Re-edit", okText: "Cancel", okAction: {
+                MessageBox.shared.show("Some data is not valid (\(message)).\n\nEither press Re-edit to correct the data, or press Cancel to abandon the account creation.", cancelText: "Re-edit", okText: "Cancel", okDestructive: true, okAction: {
                     dismiss()
                 })
             } else {
-                MessageBox.shared.show("Some data is not valid (\(message)).\n\nEither press Re-edit to correct the data, or press Cancel to undo any changes.", cancelText: "Re-edit", okText: "Cancel", okAction: {
+                MessageBox.shared.show("Some data is not valid (\(message)).\n\nEither press Re-edit to correct the data, or press Cancel to undo any changes.", cancelText: "Re-edit", okText: "Cancel", okDestructive: true, okAction: {
                     statement.revert()
                     dismiss()
                 })
@@ -347,17 +347,38 @@ struct StatementView: View {
     func writeStatementExcel() {
         FileSystem.saveFile(title: "Generated Workbook Name", prompt: "Save", filename: "Club Treasurer Test.xlsx") { (url) in
             Utility.mainThread {
-                let writer = Writer(statements: [statement])
-                writer.write(as: url.relativePath)
-                MessageBox.shared.show("Written Successfully", okAction: {
-                    
-                })
-                Utility.executeAfter(delay: 2) {
-                    
-                    MessageBox.shared.hide()
+                let success = overwriteStatementExcel(url: url)
+                if success {
+                    MessageBox.shared.show("Workbook successfully created\n\nWould you like to open it now?", cancelText: "Don't Open", okText: "Open", okAction: {
+                            NSWorkspace.shared.open(url)
+                    })
+                } else {
+                    MessageBox.shared.show("Failed to write the workbook")
                 }
             }
         }
+    }
+    
+    func overwriteStatementExcel(url: URL) -> Bool {
+        var success = false
+        let coordinator = NSFileCoordinator(filePresenter: nil)
+            var coordinatorError: NSError?
+
+        coordinator.coordinate(writingItemAt: url, options: .forReplacing, error: &coordinatorError) { safeURL in
+            let tempUrl = FileManager.default.temporaryDirectory
+                .appendingPathComponent(UUID().uuidString)
+                .appendingPathExtension("xlsx")
+            let writer = Writer(statements: [statement])
+            success = writer.write(as: tempUrl.path)
+            if success {
+                do {
+                    _ = try FileManager.default.replaceItemAt(safeURL, withItemAt: tempUrl)
+                } catch {
+                    success = false
+                }
+            }
+        }
+        return success
     }
 }
 
@@ -660,7 +681,7 @@ struct AllocationView: View {
     
     func backAction()->(Bool) {
         if (allocation.expenseCode?.code ?? "") == "" || allocation.amount == 0 {
-                MessageBox.shared.show("The expense code must be non-blank and the amount must be non-zero.\n\nEither press Re-edit to correct the data, or press Cancel to undo any changes.", cancelText: "Re-edit", okText: "Cancel", okAction: {
+                MessageBox.shared.show("The expense code must be non-blank and the amount must be non-zero.\n\nEither press Re-edit to correct the data, or press Cancel to undo any changes.", cancelText: "Re-edit", okText: "Cancel", okDestructive: true, okAction: {
                     dismiss()
                 })
             return false

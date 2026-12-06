@@ -132,7 +132,7 @@ struct RootView : View {
                 Spacer()
                 Trailing {
                     Button {
-                        MessageBox.shared.show("This will delete the bank account and all statement detail\n\nAre you sure you want to do this?", cancelText: "Cancel", okText: "Delete", okAction: {
+                        MessageBox.shared.show("This will delete the bank account and all statement detail\n\nAre you sure you want to do this?", cancelText: "Cancel", okText: "Delete", okDestructive: true, okAction: {
                             selectedBankAccount.cascadeDelete()
                         })
                     } label: {

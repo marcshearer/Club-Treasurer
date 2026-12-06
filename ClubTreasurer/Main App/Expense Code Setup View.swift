@@ -66,7 +66,7 @@ struct ExpenseCodeSetupView: View {
             // If it is not used in a line allocation go ahead and delete it
             let isUsed = MasterData.shared.lineAllocations.contains(where: {$0.expenseCode == removeExpenseCode})
             if !isUsed {
-                MessageBox.shared.show("This will delete the expense code permanently. Are you sure you want to do this?", cancelText: "Cancel", okText: "Delete", okAction: {
+                MessageBox.shared.show("This will delete the expense code permanently. Are you sure you want to do this?", cancelText: "Cancel", okText: "Delete", okDestructive: true, okAction: {
                     if let expenseCode = ExpenseCode.expenseCode(id: removeExpenseCode.expenseCodeId) {
                         expenseCode.remove()
                     }
