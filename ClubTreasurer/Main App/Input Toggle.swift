@@ -14,6 +14,7 @@ struct InputToggle : View {
     var text: String?
     var field: Binding<Bool>
     var color: PaletteColor
+    var textType: ThemeTextType = .normal
     @Binding var disabled: Bool
     var message: Binding<String>?
     var messageOffset: CGFloat = 0.0
@@ -55,7 +56,7 @@ struct InputToggle : View {
                         .contentShape(Rectangle())
                 }
                 .background(color.background)
-                .foregroundColor(color.text)
+                .foregroundColor(color.textColor(textType))
                 .overlay(
                     RoundedRectangle(cornerRadius: 8)
                         .strokeBorder(color.text, lineWidth: 2)

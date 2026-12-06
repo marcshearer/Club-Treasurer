@@ -48,7 +48,8 @@ struct StatementView: View {
     var body: some View {
         StandardView("Statement", slideInId: id) {
             VStack(spacing: 0) {
-                let bannerOptions = [BannerOption(image: AnyView(Image(systemName: "rectangle.grid.3x3")), likeBack: true, action: { writeStatementExcel() })]
+                let bannerOptions = [BannerOption(image: AnyView(Image(systemName: "rectangle.grid.3x3")), likeBack: true, action: { Write.statements([statement])
+                })]
                 Banner(title: title, backAction: backAction, leftTitle: true, optionMode: .buttons, options: bannerOptions)
                 
                 InsetView(title: "Details", color: Palette.alternate) {
@@ -342,43 +343,6 @@ struct StatementView: View {
             statement.save()
             return true
         }
-    }
-    
-    func writeStatementExcel() {
-        FileSystem.saveFile(title: "Generated Workbook Name", prompt: "Save", filename: "Club Treasurer Test.xlsx") { (url) in
-            Utility.mainThread {
-                let success = overwriteStatementExcel(url: url)
-                if success {
-                    MessageBox.shared.show("Workbook successfully created\n\nWould you like to open it now?", cancelText: "Don't Open", okText: "Open", okAction: {
-                            NSWorkspace.shared.open(url)
-                    })
-                } else {
-                    MessageBox.shared.show("Failed to write the workbook")
-                }
-            }
-        }
-    }
-    
-    func overwriteStatementExcel(url: URL) -> Bool {
-        var success = false
-        let coordinator = NSFileCoordinator(filePresenter: nil)
-            var coordinatorError: NSError?
-
-        coordinator.coordinate(writingItemAt: url, options: .forReplacing, error: &coordinatorError) { safeURL in
-            let tempUrl = FileManager.default.temporaryDirectory
-                .appendingPathComponent(UUID().uuidString)
-                .appendingPathExtension("xlsx")
-            let writer = Writer(statements: [statement])
-            success = writer.write(as: tempUrl.path)
-            if success {
-                do {
-                    _ = try FileManager.default.replaceItemAt(safeURL, withItemAt: tempUrl)
-                } catch {
-                    success = false
-                }
-            }
-        }
-        return success
     }
 }
 

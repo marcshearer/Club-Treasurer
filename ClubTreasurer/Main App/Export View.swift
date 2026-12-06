@@ -15,6 +15,7 @@ struct ExportView : View {
     
     @State private var include = false
     @State var exportBankAccounts: [ExportBankAccount] = []
+    @State var canProcess : Bool = false
     
     var body: some View {
         StandardView("ExportView") {
@@ -43,7 +44,7 @@ struct ExportView : View {
                             VStack {
                                 HStack(alignment: .center) {
                                     Spacer().frame(width: 20)
-                                    InputToggle(field: $bindableAccount.include, color: Palette.alternate, disabled: Binding.constant(false), inlineTitle: false) { newValue in
+                                    InputToggle(field: $bindableAccount.include, color: Palette.alternate, textType: exportBankAccount.faint ? .faint : .normal, disabled: Binding.constant(false), inlineTitle: false) { newValue in
                                         mirrorStatements(exportBankAccount)
                                     }
                                     Spacer().frame(width: 10)
@@ -54,7 +55,10 @@ struct ExportView : View {
                                     @Bindable var bindableStatement = exportStatement
                                     HStack(alignment: .center) {
                                         Spacer().frame(width: 50)
-                                        InputToggle(field: $bindableStatement.include, color: Palette.alternate, disabled: Binding.constant(false), inlineTitle: false)
+                                        InputToggle(field: $bindableStatement.include, color: Palette.alternate, disabled: Binding.constant(false), inlineTitle: false) { _ in
+                                            exportBankAccount.checkStatements()
+                                            updateCanProcess()
+                                        }
                                         Spacer().frame(width: 10)
                                         LeadingText(exportStatement.statement.desc)
                                         Spacer()
@@ -65,6 +69,20 @@ struct ExportView : View {
                         }
                     }
                 }
+                MiddleCentered {
+                    Button {
+                        Write.statements(exportBankAccounts.flatMap({$0.statements}).filter({$0.include}).map{$0.statement})
+                    } label: {
+                        Text("Export Statements")
+                            .font(defaultFont)
+                            .contentShape(Rectangle())
+                            .frame(width: 200, height: 40)
+                            .palette(.highlightButton)
+                            .cornerRadius(10)
+                    }
+                    .disabled(!canProcess)
+                }
+                .frame(height: 60)
                 Spacer().frame(height: 10)
             }
         }
@@ -74,6 +92,7 @@ struct ExportView : View {
     }
     
     func buildAccounts() {
+        exportBankAccounts.removeAll()
         for bankAccount in MyApp.bankAccounts {
             var statements: [Statement] = []
             for statement in bankAccount.statements {
@@ -90,12 +109,19 @@ struct ExportView : View {
                 exportBankAccounts.append(exportBankAccount)
             }
         }
+        updateCanProcess()
+    }
+    
+    func updateCanProcess() {
+        canProcess = exportBankAccounts.contains(where: {$0.include})
     }
     
     func mirrorStatements(_ exportBankAccount: ExportBankAccount) {
+        exportBankAccount.faint = false
         for statement in exportBankAccount.statements {
             statement.include = exportBankAccount.include
         }
+        updateCanProcess()
     }
 }
 
@@ -104,10 +130,29 @@ struct ExportView : View {
     var include: Bool = false
     var bankAccount: BankAccount
     var statements: [ExportStatement] = []
+    var faint: Bool = false
     
     init(bankAccount: BankAccount) {
         self.id = bankAccount.id
         self.bankAccount = bankAccount
+    }
+    
+    func checkStatements() {
+        var includeStatements: Bool? = nil
+        faint = false
+        for statement in statements {
+            if includeStatements == nil {
+                includeStatements = statement.include
+            } else {
+                if includeStatements != statement.include {
+                    self.include = true
+                    faint = true
+                }
+            }
+        }
+        if !faint, let includeStatements = includeStatements {
+            include = includeStatements
+        }
     }
 }
 

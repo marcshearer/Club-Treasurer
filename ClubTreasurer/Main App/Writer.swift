@@ -106,6 +106,46 @@ class Column {
 
 let allStatements = "All Statements"
 
+class Write {
+    
+    class func statements(_ statements: [Statement]) {
+        FileSystem.saveFile(title: "Generated Workbook Name", prompt: "Save", filename: "Club Treasurer Test.xlsx") { (url) in
+            Utility.mainThread {
+                let success = overwriteStatementExcel(url: url, statements: statements)
+                if success {
+                    MessageBox.shared.show("Workbook successfully created\n\nWould you like to open it now?", cancelText: "Don't Open", okText: "Open", okAction: {
+                            NSWorkspace.shared.open(url)
+                    })
+                } else {
+                    MessageBox.shared.show("Failed to write the workbook")
+                }
+            }
+        }
+    }
+    
+    class func overwriteStatementExcel(url: URL, statements: [Statement]) -> Bool {
+        var success = false
+        let coordinator = NSFileCoordinator(filePresenter: nil)
+            var coordinatorError: NSError?
+
+        coordinator.coordinate(writingItemAt: url, options: .forReplacing, error: &coordinatorError) { safeURL in
+            let tempUrl = FileManager.default.temporaryDirectory
+                .appendingPathComponent(UUID().uuidString)
+                .appendingPathExtension("xlsx")
+            let writer = Writer(statements: statements)
+            success = writer.write(as: tempUrl.path)
+            if success {
+                do {
+                    _ = try FileManager.default.replaceItemAt(safeURL, withItemAt: tempUrl)
+                } catch {
+                    success = false
+                }
+            }
+        }
+        return success
+    }
+}
+
 class Writer: WriterBase {
     var statements: [Statement]
     var summary: SummaryWriter!
@@ -317,7 +357,7 @@ class SummaryWriter : WriterBase {
         func allocNetAmountCalculation(row: Int, column: Int) -> String {
             let statementDropdownCell = cell(statementDropdownRow, rowFixed: true, statementDropdownColumn, columnFixed: true)
             let expenseFilter = filteredDataColumn(target: .allocNetAmount, lookupRow: row, lookupColumn: summaryStartColumn + findColumn(columns, .expenseDescription), lookupRowFixed: false, notFound: "0")
-            let statementFilter = filteredDataColumn(target: .statement, lookupRow: row, lookupColumn: summaryStartColumn + findColumn(columns, .expenseDescription), lookupRowFixed: true, notFound: "0")
+            let statementFilter = filteredDataColumn(target: .statement, lookupRow: row, lookupColumn: summaryStartColumn + findColumn(columns, .expenseDescription), lookupRowFixed: false, notFound: "0")
             let formula = "=SUM(\(filter)(\(expenseFilter)),OR(\(statementDropdownCell)=\"\(allStatements)\",\(statementFilter))=\(statementDropdownCell)),0))"
             return formula
         }
