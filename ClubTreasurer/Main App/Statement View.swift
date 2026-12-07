@@ -155,10 +155,6 @@ struct StatementView: View {
                                             Text(allocationText)
                                                 .frame(maxWidth: .infinity, alignment: .center)
                                                 .foregroundColor(Palette.alternate.textColor(allocations.isEmpty ? .faint : (allocationBalance != 0 ? .strong : .theme)))
-                                                .contentShape(Rectangle())
-                                                .onTapGesture {
-                                                    replaceAllocation(line: line, expenseCode: selectedExpenseCode)
-                                                }
                                             HStack {
                                                 Spacer().frame(width: 10)
                                                 split(line: line, allocations: allocations)
@@ -171,7 +167,7 @@ struct StatementView: View {
                                         }
                                         .contentShape(Rectangle())
                                         .onTapGesture {
-                                            splitLine = line
+                                            replaceAllocation(line: line, expenseCode: selectedExpenseCode)
                                         }
                                     }
                                 }

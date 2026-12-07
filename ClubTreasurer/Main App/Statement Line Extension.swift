@@ -17,6 +17,8 @@ extension StatementLine {
         first.sequence < second.sequence
     }
     
+    var signedAmount: Float { (drCr == .debit ? -1 : 1) * amount }
+    
     func cascadeDelete() {
         for allocation in allocations {
             allocation.cascadeDelete()

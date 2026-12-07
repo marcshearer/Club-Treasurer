@@ -62,6 +62,8 @@ let excelNotActive = Color(red: 192, green: 0, blue: 0)
 let excelNoHomeClub = Color(red: 190, green: 0, blue: 0)
 let excelNotPaid = Color(red: 255, green: 160, blue: 160)
 let excelHyperlink = Color(red: 70, green: 120, blue: 134)
+let excelPaleBlue = Color(red: 230, green: 230, blue: 255)
+let excelPaleGrey = Color(red: 200, green: 200, blue: 200)
     
 // Backups
 let backupDirectoryDateFormat = "yyyy-MM-dd-HH-mm-ss-SSS"

@@ -12,7 +12,29 @@ extension Statement {
     }
     
     static func sortOrder(_ first: Statement, _ second: Statement) -> Bool {
-        first.statementDate < second.statementDate
+        // Default is sored by statement sequence within bank sequence
+        if first.bankAccount!.sequence < second.bankAccount!.sequence {
+            return true
+        } else if first.bankAccount!.sequence > second.bankAccount!.sequence {
+            return false
+        } else if first.statementDate < second.statementDate {
+            return true
+        } else {
+            return false
+        }
+    }
+    
+    static func dateSortOrder(_ first: Statement, _ second: Statement) -> Bool {
+        // Sorted by bank account sequence within statement date
+        if first.statementDate < second.statementDate {
+            return true
+        } else if first.statementDate < second.statementDate {
+            return false
+        } else if first.bankAccount!.sequence < second.bankAccount!.sequence {
+            return true
+        } else {
+            return false
+        }
     }
     
     public override func saveMessage(name: String) -> String {

@@ -21,68 +21,76 @@ struct ExportView : View {
         StandardView("ExportView") {
             VStack {
                 Banner(title: Binding.constant("Export Allocations"), leftTitle: true, menuId: id)
-                InsetView(title: "Date Range", color: Palette.alternate) {
-                    HStack {
+                InsetView(title: "Statement Date Range", color: Palette.alternate) {
+                    HStack(alignment: .top) {
                         Spacer().frame(width: 30)
-                        InputDate(title: "From statement date", titleWidth: 160, date: $fromDate) { newValue in
-                            buildAccounts()
+                        VStack(spacing: 0) {
+                            Spacer()
+                            HStack(alignment: .top) {
+                                VStack(spacing: 0) {
+                                    InputDate(title: "From statement date", titleWidth: 160, date: $fromDate) { newValue in
+                                        buildAccounts()
+                                    }
+                                    Spacer().frame(height: 20)
+                                    InputDate(title: "To statement date", titleWidth: 160, date: $toDate)  { newValue in
+                                        buildAccounts()
+                                    }
+                                }
+                                Spacer().frame(width: 100)
+                                Button {
+                                    Write.statements(exportBankAccounts.flatMap({$0.statements}).filter({$0.include}).map{$0.statement})
+                                } label: {
+                                    Text("Export Allocations")
+                                        .font(defaultFont)
+                                        .contentShape(Rectangle())
+                                        .frame(width: 200, height: 40)
+                                        .palette(.highlightButton)
+                                        .cornerRadius(10)
+                                }
+                                .disabled(!canProcess)
+                            }
+                            Spacer()
                         }
-                        Spacer().frame(width: 50)
-                        InputDate(title: "To statement date", titleWidth: 140, date: $toDate)  { newValue in
-                            buildAccounts()
-                        }
-                        
                         Spacer()
                     }
-                    .frame(height: 100)
+                    .frame(height: 110)
                 }
                 Spacer().frame(height: 10)
-                InsetView(title: "Selection", color: Palette.alternate) {
-                    ScrollView {
-                        ForEach(exportBankAccounts) { exportBankAccount in
-                            @Bindable var bindableAccount = exportBankAccount
-                            VStack {
-                                HStack(alignment: .center) {
-                                    Spacer().frame(width: 20)
-                                    InputToggle(field: $bindableAccount.include, color: Palette.alternate, textType: exportBankAccount.faint ? .faint : .normal, disabled: Binding.constant(false), inlineTitle: false) { newValue in
-                                        mirrorStatements(exportBankAccount)
-                                    }
-                                    Spacer().frame(width: 10)
-                                    LeadingText(exportBankAccount.bankAccount.desc)
-                                    Spacer()
-                                }
-                                ForEach(exportBankAccount.statements) { exportStatement in
-                                    @Bindable var bindableStatement = exportStatement
+                InsetView(title: "Statement Selection", color: Palette.alternate) {
+                    if exportBankAccounts.isEmpty {
+                        MiddleCenteredText(text: "No statements are available for these dates").font(defaultFont)
+                    } else {
+                        ScrollView {
+                            Spacer().frame(height: 8)
+                            ForEach(exportBankAccounts) { exportBankAccount in
+                                @Bindable var bindableAccount = exportBankAccount
+                                VStack(spacing: 0) {
                                     HStack(alignment: .center) {
-                                        Spacer().frame(width: 50)
-                                        InputToggle(field: $bindableStatement.include, color: Palette.alternate, disabled: Binding.constant(false), inlineTitle: false) { _ in
-                                            exportBankAccount.checkStatements()
-                                            updateCanProcess()
+                                        Spacer().frame(width: 20)
+                                        InputToggle(field: $bindableAccount.include, text: bindableAccount.bankAccount.desc, color: Palette.alternate, textType: exportBankAccount.faint ? .faint : .normal, disabled: Binding.constant(false)) { newValue in
+                                            mirrorStatements(exportBankAccount)
                                         }
-                                        Spacer().frame(width: 10)
-                                        LeadingText(exportStatement.statement.desc)
                                         Spacer()
                                     }
+                                    Spacer().frame(height: 8)
+                                    ForEach(exportBankAccount.statements) { exportStatement in
+                                        @Bindable var bindableStatement = exportStatement
+                                        HStack(alignment: .center) {
+                                            Spacer().frame(width: 50)
+                                            InputToggle(field: $bindableStatement.include, text: exportStatement.statement.desc, color: Palette.alternate, disabled: Binding.constant(false)) { _ in
+                                                exportBankAccount.checkStatements()
+                                                updateCanProcess()
+                                            }
+                                            Spacer()
+                                        }
+                                        Spacer().frame(height: 8)
+                                    }
                                 }
+                                .font(inputFont)
                             }
-                            .font(defaultFont)
                         }
                     }
                 }
-                MiddleCentered {
-                    Button {
-                        Write.statements(exportBankAccounts.flatMap({$0.statements}).filter({$0.include}).map{$0.statement})
-                    } label: {
-                        Text("Export Statements")
-                            .font(defaultFont)
-                            .contentShape(Rectangle())
-                            .frame(width: 200, height: 40)
-                            .palette(.highlightButton)
-                            .cornerRadius(10)
-                    }
-                    .disabled(!canProcess)
-                }
-                .frame(height: 60)
                 Spacer().frame(height: 10)
             }
         }
