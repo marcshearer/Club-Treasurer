@@ -11,11 +11,15 @@ struct InputTitle : View {
     
     @State var title: String?
     var message: Binding<String>? = nil
-    var topSpace: CGFloat = 16
+    var messageOffset: CGFloat = 0.0
+    var topSpace: CGFloat = inputTopHeight
     var width: CGFloat?
+    var minWidth: CGFloat? = nil
+    var fillTrailing: Bool = true
     var buttonImage: AnyView?
     var buttonText: String?
     var buttonAction: (()->())?
+    var isEnabled: Bool = true
     
     var body: some View {
 
@@ -25,9 +29,7 @@ struct InputTitle : View {
             if let title = self.title {
                 HStack(alignment: .center, spacing: nil) {
                     Spacer().frame(width: 16)
-                    Text(title)
-                        .foregroundColor(Palette.background.text)
-                        .font(inputTitleFont)
+                    Text(title).font(.headline).foregroundColor(isEnabled ? Palette.input.text : Palette.input.faintText)
                     
                     if let action = buttonAction {
                         Spacer().frame(width: 16)
@@ -43,27 +45,23 @@ struct InputTitle : View {
                                 }
                                 Text(text)
                                     .foregroundColor(Palette.background.themeText)
-                                    .font(inputFont)
                             }
                         }
                         .menuStyle(DefaultMenuStyle())
                     }
-                    Spacer()
+                    if fillTrailing {
+                        Spacer()
+                    }
                     if let message = message?.wrappedValue {
                         VStack(spacing: 0) {
-                            Spacer()
-                            Text(message)
-                                .foregroundColor(Palette.background.strongText)
-                                .font(messageFont)
+                            //Spacer().layoutPriority(.leastNonzeroMagnitude)
+                            Text(message).foregroundColor(Palette.background.strongText).font(.caption)
                         }
-                        .if(debugInputColors) { view in view.background(.cyan)}
-                        Spacer().frame(width: 16)
-                            .if(debugInputColors) { view in view.background(.gray)}
+                        Spacer().frame(width: 32 + messageOffset)
                     }
                 }
-                .if(debugInputColors) { view in view.background(.yellow)}
             }
         }
-        .frame(width: width)
+        .frame(width: width, height: 12 + topSpace)
     }
 }

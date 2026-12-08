@@ -20,7 +20,7 @@ let strataElements = 3
 public var isLandscape: Bool { false }
 
 var inputTopHeight: CGFloat { 5.0 }
-let inputDefaultHeight: CGFloat = 20.0
+let inputDefaultHeight: CGFloat = 30.0
 let inputCornerRadius: CGFloat = 4.0
 let inputPickerCornerRadius: CGFloat = 3.0
 var inputToggleDefaultHeight: CGFloat { MyApp.format != .phone ? 30.0 : 16.0 }

@@ -180,11 +180,11 @@ struct ExpenseSectionDetailView : View {
                     InsetView(title: "Expense Section Details", color: Palette.alternate) {
                         VStack(spacing: 0) {
                             
-                            Input(title: "Name", field: $selected.code, height: 35, cornerRadius: 10, inlineTitle: true, inlineTitleWidth: 100, focus: focus, focusValue: .code)
+                            Input(title: "Name", field: $selected.code, height: 35, inlineTitle: true, inlineTitleWidth: 100, cornerRadius: 10, focus: focus, focusValue: .code)
                             
                             Spacer().frame(height: 20)
                             
-                            Input(title: "Description", field: $selected.desc, height: 35, cornerRadius: 10, inlineTitle: true, inlineTitleWidth: 100, focus: focus)
+                            Input(title: "Description", field: $selected.desc, height: 35, inlineTitle: true, inlineTitleWidth: 100, cornerRadius: 10, focus: focus)
                             
                             if selected.managedObject == nil && selected.saveMessage != "" {
                                 

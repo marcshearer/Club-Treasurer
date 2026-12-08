@@ -544,3 +544,32 @@ extension URL {
         }
     }
 }
+
+extension Binding {
+    func unwrap<T>() -> Binding<T>? where Value == T? {
+        guard let initialValue = wrappedValue else { return nil }
+        return Binding<T>(
+            get: { self.wrappedValue ?? initialValue },
+            set: { self.wrappedValue = $0 }
+        )
+    }
+}
+
+struct InputViewModifier : ViewModifier {
+    @State var width: CGFloat = 0.0
+    @State var height: CGFloat = 0.0
+    @State var padding: CGFloat = 10.0
+
+    func body(content: Content) -> some View { content
+        .frame(height: height)
+        .padding([.leading, .trailing], padding)
+        .frame(maxWidth: width)
+    }
+}
+
+extension View {
+    func inputStyle(width: CGFloat = 0, height: CGFloat = 0, padding: CGFloat = 10.0) -> some View {
+        self.modifier(InputViewModifier(width: width, height: height, padding: padding))
+    }
+}
+

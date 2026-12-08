@@ -7,7 +7,7 @@
 
 import SwiftUI
 
-enum FocusField : Hashable {
+enum FocusField : Hashable, Equatable {
     case code
     case desc
     case other
@@ -186,11 +186,11 @@ struct ExpenseCodeDetailView : View {
                         InsetView(title: "Expense Code Details", color: Palette.alternate) {
                             VStack(alignment: .leading, spacing: 0) {
                                 
-                                Input(title: "Name", field: $selected.code, height: 35, cornerRadius: 10, inlineTitle: true, inlineTitleWidth: 120, focus: focus, focusValue: .code)
+                                Input(title: "Name", field: $selected.code, height: 35, inlineTitle: true, inlineTitleWidth: 120, cornerRadius: 10, focus: focus, focusValue: .code)
                                 
                                 Spacer().frame(height: 20)
                                 
-                                Input(title: "Description", field: $selected.desc, height: 35, cornerRadius: 10, inlineTitle: true, inlineTitleWidth: 120, focus: focus)
+                                Input(title: "Description", field: $selected.desc, height: 35, inlineTitle: true, inlineTitleWidth: 120, cornerRadius: 10, focus: focus)
                                 
                                 Spacer().frame(height: 20)
                                 

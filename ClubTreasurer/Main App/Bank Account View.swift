@@ -26,7 +26,7 @@ struct BankAccountView: View {
                 InsetView(title: "Details", color: Palette.alternate) {
                     Middle {
                         Leading {
-                            Input(title: "Description", field: $bankAccount.desc, message: $message, topSpace: 0, width: 400, minWidth: 200, cornerRadius: 10, inlineTitle: true, inlineTitleWidth: 100)
+                            Input(title: "Description", field: $bankAccount.desc, message: $message, topSpace: 0, width: 400, minWidth: 200, inlineTitle: true, inlineTitleWidth: 100, cornerRadius: 10)
                                 .onChange(of: bankAccount.desc, initial: true) { _, newValue in
                                     message = bankAccount.saveMessage
                                 }
