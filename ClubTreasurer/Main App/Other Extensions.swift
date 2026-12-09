@@ -392,6 +392,11 @@ extension Float {
         return ceil(self * multiplier) / multiplier
     }
     
+    func rounded(places: Int) -> Float {
+        let multiplier = pow(10, Float(places))
+        return (self * multiplier).rounded() / multiplier
+    }
+    
     func compare(_ other: Float) -> ComparisonResult {
         if self < other {
             return .orderedAscending

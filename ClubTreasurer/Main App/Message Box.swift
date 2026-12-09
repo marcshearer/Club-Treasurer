@@ -17,12 +17,13 @@ import SwiftUI
     fileprivate var cancelText: String?
     fileprivate var showIcon: Bool = false
     fileprivate var showVersion = false
+    private(set) var height: CGFloat? = nil
     fileprivate var okAction: (()->())? = nil
     fileprivate var cancelAction: (()->())? = nil
 
     public var isShown: Bool { MessageBox.shared.text != nil }
     
-    public func show(_ text: String, if showMessage: Bool = true,  cancelText: String? = nil, okText: String? = "Close", okDestructive: Bool = false, showIcon: Bool = false, showVersion: Bool = false, cancelAction: (()->())? = nil, okAction: (()->())? = nil) {
+    public func show(_ text: String, if showMessage: Bool = true,  cancelText: String? = nil, okText: String? = "Close", okDestructive: Bool = false, showIcon: Bool = false, showVersion: Bool = false, height: CGFloat? = nil, cancelAction: (()->())? = nil, okAction: (()->())? = nil) {
         if showMessage {
             MessageBox.shared.text = text
             MessageBox.shared.okText = okText
@@ -30,6 +31,7 @@ import SwiftUI
             MessageBox.shared.cancelText = cancelText
             MessageBox.shared.showIcon = showIcon
             MessageBox.shared.showVersion = showVersion
+            MessageBox.shared.height = height
             MessageBox.shared.okAction = okAction
             MessageBox.shared.cancelAction = cancelAction
         } else {
@@ -82,7 +84,9 @@ struct MessageBoxView: View {
                     }
                     if let message = $values.text.wrappedValue {
                         Spacer().frame(height: 30)
-                        Text(message).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true).font(.callout).minimumScaleFactor(0.5)
+                        ScrollView {
+                            Text(message).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true).font(.callout).minimumScaleFactor(0.5)
+                        }
                     }
                     Spacer().frame(height: 30)
                     HStack {

@@ -8,9 +8,10 @@
 import SwiftUI
 
 struct BorderlessTextField: NSViewRepresentable {
+    @Environment(\.fontResolutionContext) var fontContext
     @Binding var text: String
     var selection: Binding<TextSelection?>? = nil
-    var font: NSFont = .preferredFont(forTextStyle: .body)
+    var font: Font
     var alignment: NSTextAlignment = .left
 
     func makeNSView(context: Context) -> NSTextField {
@@ -18,7 +19,9 @@ struct BorderlessTextField: NSViewRepresentable {
         textField.isBordered = false
         textField.drawsBackground = false
         textField.focusRingType = .none
-        textField.font = font
+        let resolved = font.resolve(in: fontContext)
+        let nsFont = resolved.ctFont as NSFont
+        textField.font = nsFont
         textField.alignment = alignment
         textField.cell?.sendsActionOnEndEditing = true
         textField.delegate = context.coordinator
@@ -33,7 +36,9 @@ struct BorderlessTextField: NSViewRepresentable {
         if nsView.stringValue != text {
             nsView.stringValue = text
         }
-        nsView.font = font
+        let resolved = font.resolve(in: fontContext)
+        let nsFont = resolved.ctFont as NSFont
+        nsView.font = nsFont
         nsView.alignment = alignment
 
         // Sync SwiftUI TextSelection -> AppKit NSTextView.selectedRange
@@ -107,7 +112,9 @@ struct BorderlessTextField: NSViewRepresentable {
                   let end = currentText.index(start, offsetBy: nsRange.length, limitedBy: currentText.endIndex) else { return }
 
             isUpdatingSelection = true
-            selectionBinding.wrappedValue = TextSelection(range: start..<end)
+            Task { @MainActor in
+                selectionBinding.wrappedValue = TextSelection(range: end..<end)
+            }
             isUpdatingSelection = false
         }
     }

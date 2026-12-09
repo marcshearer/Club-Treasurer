@@ -14,7 +14,7 @@ struct StatementView: View {
     @State var statement: Statement
     @Binding var path: NavigationPath
 
-    @Namespace private var namespace
+    @Namespace private var autoComplete
     @State var message: String = ""
     @State private var droppedFiles: [(filename: String, contents: String)] = []
     @State private var dropZoneEntered = false
@@ -29,9 +29,10 @@ struct StatementView: View {
     @State private var status: String = ""
     @State private var data: [StatementLineExtension] = []
     @State private var actionAttachmentLine: StatementLineExtension?
-    @FocusState private var focusedField: FocusField?
+    @FocusState private var focus: FocusField?
     @State private var expenseCodeData: [AutoCompleteData] = []
     @State private var selected: Int? = nil
+    @State private var bridge = AutoCompleteBridge()
     @State var code: String = ""
     @State var desc: String = ""
     
@@ -61,7 +62,7 @@ struct StatementView: View {
                     InsetView(title: "Details", color: Palette.alternate) {
                         VStack(spacing: 0) {
                             Leading {
-                                Input(title: "Description", field: $statement.desc, message: $message, topSpace: 0, width: 400, minWidth: 200, inlineTitle: true, inlineTitleWidth: 120, cornerRadius: 10, focus: $focusedField, focusValue: FocusField.desc)
+                                Input(title: "Description", field: $statement.desc, message: $message, topSpace: 0, width: 400, minWidth: 200, inlineTitle: true, inlineTitleWidth: 120, cornerRadius: 10, focus: $focus, focusValue: FocusField.desc)
                                     .onChange(of: statement.desc, initial: true) { _, newValue in
                                         message = statement.saveMessage
                                         onChange()
@@ -100,14 +101,14 @@ struct StatementView: View {
                     
                     if !data.isEmpty {
                         InsetView(title: "Coding", color: Palette.tile) {
-                            VStack(spacing: 0) {
+                            VStack(alignment: .leading, spacing: 0) {
                                 Spacer().frame(height: 14) // To match the message
                                 Leading {
-                                    expenseCodeView(width: 350, inlineTitleWidth: 120)
+                                    ExpenseCodeView(autoComplete: autoComplete, expenseCode: $selectedExpenseCode, expenseCodeData: $expenseCodeData, selected: $selected, bridge: bridge, width: 350, inlineTitleWidth: 120, codeWidth: 110, focus: $focus, blockForwardFocus: true)
                                     Spacer().frame(width: 30)
                                     LeadingText("Choose code and apply to lines")
                                         .lineLimit(2)
-                                        .frame(width: 270)
+                                        .frame(width: 220)
                                         .font(inputFont)
                                 }
                                 Spacer().frame(height: 14) // To match the message
@@ -219,10 +220,8 @@ struct StatementView: View {
                 .onAppear {
                     updateData()
                 }
-            }
-            if focusedField == .code {
-                AutoCompleteView(autoComplete: namespace, field: FocusField.code, selected: $selected, codeWidth: 80, data: $expenseCodeData, valid: selectedExpenseCode != nil, cornerRadius: 10) { (newValue) in
-                    set(expenseCode: newValue)
+                if focus == .code {
+                    AutoCompleteView(autoComplete: autoComplete, field: FocusField.code, selected: $selected, bridge: bridge, codeWidth: 110, width: 350, data: $expenseCodeData, valid: selectedExpenseCode != nil, cornerRadius: 10)
                 }
             }
         }
@@ -232,81 +231,6 @@ struct StatementView: View {
         .onTapGesture {
             showSearchValues = false
         }
-        .onChange(of: focusedField) { (oldValue, newValue) in
-            changeFocus(leaving: oldValue, entering: newValue)
-        }
-    }
-    
-    private func expenseCodeView(width: CGFloat, inlineTitleWidth: CGFloat) -> some View {
-        let detectKeys = AutoComplete.detectKeys.union([.tab, .return])
-        return HStack {
-            Input(title: "Expense Code", field: $code, desc: $desc, descOffset: 100, width: width, minWidth: 200, inlineTitle: true, inlineTitleWidth: inlineTitleWidth, cornerRadius: 10, autoCorrect: false, isEnabled: true, focus: $focusedField, focusValue: FocusField.code, onKeyPress: expenseCodeKeyPress, detectKeys: detectKeys, onChange: { newValue in
-                set(expenseCode: newValue)
-                expenseCodeData = getExpenseCodeList()
-            })
-            .focused($focusedField, equals: .code)
-            .matchedGeometryEffect(id:  FocusField.code, in: namespace, anchor: .bottomTrailing)
-        }
-    }
-    
-    private func changeFocus(leaving: FocusField?, entering: FocusField?) {
-        let listSelected = selected
-        switch leaving {
-        case .code:
-            let list = getExpenseCodeList()
-            if list.count == 1 || (list.count > 0 && listSelected != nil) {
-                set(expenseCode: (list[listSelected ?? 0].code))
-            } else if selectedExpenseCode == nil {
-                set(expenseCode: "")
-            }
-        default:
-            break
-        }
-    }
-    
-    private func set(expenseCode newValue: String) {
-        selectedExpenseCode = ExpenseCode.expenseCode(code: newValue)
-        code = newValue
-        desc = selectedExpenseCode?.desc ?? "Invalid expense code"
-    }
-    
-    private func expenseCodeKeyPress(_ press: KeyPress) -> (KeyPress.Result, String?) {
-        switch press.key {
-        case .tab, .return:
-            // Don't move out of field when Tab
-            let isShift = press.modifiers.contains(.shift)
-            if !isShift {
-                // Simulate leaving field but then don't
-                changeFocus(leaving: FocusField.code, entering: nil)
-                return (.handled, code)
-            } else {
-                return (.ignored, nil)
-            }
-        default:
-            let handled = AutoComplete.onKeyPress(press, selected: $selected, maxSelected: expenseCodeData.count) {
-                set(expenseCode: expenseCodeData[selected!].code)
-            }
-            return (handled, nil)
-        }
-    }
-    
-    private func getExpenseCodeList() -> [AutoCompleteData] {
-        selected = nil
-        if code != "" {
-            return MasterData.shared.expenseCodes
-                .filter({Utility.wordSearch(for: code.trim(), in: "\($0.code) \($0.desc)")
-                    && !$0.retired})
-                .sorted(by: {$0.code < $1.code}).enumerated()
-                .map({ (index, element) in
-                    AutoCompleteData(index: index, code: element.code, desc: element.desc)})
-        } else {
-            return []
-        }
-    }
-    
-    func updateData() {
-        data = statement.statementLines.map{StatementLineExtension($0, onChange: onChange)}.filter { $0.statement == statement }
-        onChange()
     }
     
     func onChange() {
@@ -324,6 +248,11 @@ struct StatementView: View {
         } else {
             status = "Fully Allocated"
         }
+    }
+    
+    func updateData() {
+        data = statement.statementLines.map{StatementLineExtension($0, onChange: onChange)}.filter { $0.statement == statement }
+        onChange()
     }
     
     var dropZone: some View {
@@ -394,13 +323,15 @@ struct StatementView: View {
     func replaceAllocation(line: StatementLineExtension, expenseCode: ExpenseCode?) {
         if let expenseCode = expenseCode, expenseCode.code != "" {
             let existing = MasterData.shared.lineAllocations.filter({$0.statementLine! == line})
-            MessageBox.shared.show("This line is already allocated.\n\nAre you sure you want to overwrite these allocations", if: !existing.isEmpty, cancelText: "Cancel", okText: "Overwrite", okDestructive: true, okAction: {
-                for existingLine in existing {
-                    existingLine.remove()
-                }
-                LineAllocation(statementLine: line.line, expenseCode: expenseCode, drCr: line.drCr, amount: line.amount, notes: "", sequence: 1).insert()
-                line.updateAllocated()
-            })
+            if existing.count != 1 || existing.first!.expenseCode != expenseCode {
+                MessageBox.shared.show("This line is already allocated.\n\nAre you sure you want to overwrite these allocations", if: !existing.isEmpty, cancelText: "Cancel", okText: "Overwrite", okDestructive: true, okAction: {
+                    for existingLine in existing {
+                        existingLine.remove()
+                    }
+                    LineAllocation(statementLine: line.line, expenseCode: expenseCode, drCr: line.drCr, amount: line.amount, sequence: 1).insert()
+                    line.updateAllocated()
+                })
+            }
         }
     }
     
@@ -447,13 +378,13 @@ private enum Columns {
 }
 
 struct LineSplitView: View {
-    var line: StatementLineExtension
+    @Bindable var line: StatementLineExtension
     @State var original: [LineAllocation] = []
     @State var allocations: [LineAllocation] = []
     @State var selected: LineAllocation? = nil
     @State var allocationInfo: LineAllocation? = nil
     private var total: Float {
-        allocations.reduce(0) {($0 + ($1.amount * $1.drCr.mult)) }
+        allocations.reduce(0) {($0 + ($1.amount * ($1.drCr == line.drCr ? 1 : -1))) }
     }
    
     var body: some View {
@@ -461,93 +392,123 @@ struct LineSplitView: View {
             
             VStack(spacing: 0) {
                 
-                Banner(title: Binding.constant("Split Line Allocation"), alternateStyle: true, alternateColor: false, height: 50, backAction: backAction, leftTitle: true)
+                Banner(title: Binding.constant("Statement Line Details"), alternateStyle: true, alternateColor: false, height: 50, backAction: backAction, leftTitle: true)
+
+                InsetView(title: "Line Details", color: Palette.alternate) {
+                    HStack {
+                        VStack(spacing: 0) {
+                            Spacer().frame(height: 5)
+                            Leading {
+                                Input(title: "Notes", field: $line.notes, leadingSpace: 30, width: 300, inlineTitle: true, inlineTitleWidth: 100, cornerRadius: 10)
+                            }
+                            Spacer().frame(height: 20)
+                            Leading {
+                                Input(title: "Payee", field: $line.payee, leadingSpace: 30, width: 300, inlineTitle: true, inlineTitleWidth: 100, cornerRadius: 10)
+                            }
+                            Spacer()
+                        }
+                        Spacer()
+                    }
+                    .frame(height: 100)
+                }
                 
-                Spacer().frame(height: 30)
-                Leading {
-                    Display(title: "Total \(line.drCr.string) amount", field: line.amount.toString(places: 2, exact: true), leadingSpace: 30, width: 140, inlineTitleWidth: 200)
-                }
-                Spacer().frame(height: 20)
-                Leading {
-                    let textType = (line.amount == total ? ThemeTextType.normal : .strong)
-                    Display(title: "Outstanding \(line.drCr.string) amount", field: (line.amount - total).toString(places: 2, exact: true), leadingSpace: 30, width: 140, textType: textType, titleTextType: textType, inlineTitleWidth: 200)
-                        .id(total)
-                }
-                Spacer().frame(height: 30)
-                
-                HStack(spacing: 5) {
-                    LeadingText(Columns.code.title)
-                        .frame(width: Columns.code.width)
-                    LeadingText(Columns.description.title)
-                        .frame(minWidth: Columns.description.width)
-                    TrailingText(Columns.debit.title)
-                        .frame(width: Columns.debit.width)
-                    TrailingText(Columns.credit.title)
-                        .frame(width: Columns.credit.width)
-                    CenteredText(Columns.actions.title)
-                        .frame(width: Columns.actions.width)
-                }
-                .padding(.horizontal)
-                .font(inputTitleFont.bold())
-                ScrollView {
-                    LazyVGrid(columns: [GridItem(.flexible(minimum: 10))], spacing: 5) {
-                        ForEach(allocations) { allocation in
-                            HStack(spacing: 5) {
-                                LeadingText(allocation.expenseCode!.code)
-                                    .frame(width: Columns.code.width)
-                                LeadingText(allocation.expenseCode!.desc)
-                                    .frame(minWidth: Columns.description.width)
-                                TrailingText(allocation.drCr == .debit ? allocation.amount.toString(places: 2, exact: true, blankIfZero: true) : "")
-                                    .frame(width: Columns.debit.width)
-                                TrailingText(allocation.drCr == .credit ? allocation.amount.toString(places: 2, exact: true, blankIfZero: true) : "")
-                                    .frame(width: Columns.credit.width)
-                                Centered {
-                                    info(for: allocation)
-                                        .popover(item: $allocationInfo) { allocation in
-                                            MiddleCenteredText(text: allocation.notes).padding(10)
-                                        }
-                                    Spacer().frame(width: 10)
-                                    insert(before: allocation)
-                                    Spacer().frame(width: 10)
-                                    remove(allocation: allocation)
-                                }
+                InsetView(title: "Allocations", color: Palette.alternate) {
+                    
+                    VStack {
+                        HStack(spacing: 5) {
+                            LeadingText(Columns.code.title)
+                                .frame(width: Columns.code.width)
+                            LeadingText(Columns.description.title)
+                                .frame(minWidth: Columns.description.width)
+                            TrailingText(Columns.debit.title)
+                                .frame(width: Columns.debit.width)
+                            TrailingText(Columns.credit.title)
+                                .frame(width: Columns.credit.width)
+                            CenteredText(Columns.actions.title)
                                 .frame(width: Columns.actions.width)
-                            }
-                            .id(allocation.description)
-                            .contentShape(Rectangle())
-                            .onTapGesture {
-                                selected = allocation
+                        }
+                        .padding(.horizontal)
+                        .font(inputTitleFont.bold())
+                        
+                        VStack {
+                            Spacer().frame(height: 5)
+                            ScrollView {
+                                LazyVGrid(columns: [GridItem(.flexible(minimum: 10))], spacing: 5) {
+                                    ForEach(allocations) { allocation in
+                                        HStack(spacing: 5) {
+                                            LeadingText(allocation.expenseCode!.code)
+                                                .frame(width: Columns.code.width)
+                                            LeadingText(allocation.expenseCode!.desc)
+                                                .frame(minWidth: Columns.description.width)
+                                            TrailingText(allocation.drCr == .debit ? allocation.amount.toString(places: 2, exact: true, blankIfZero: true) : "")
+                                                .frame(width: Columns.debit.width)
+                                            TrailingText(allocation.drCr == .credit ? allocation.amount.toString(places: 2, exact: true, blankIfZero: true) : "")
+                                                .frame(width: Columns.credit.width)
+                                            Leading {
+                                                Spacer().frame(width: 30)
+                                                insert(before: allocation)
+                                                Spacer().frame(width: 10)
+                                                remove(allocation: allocation)
+                                            }
+                                            .frame(width: Columns.actions.width)
+                                        }
+                                        .id(allocation.description)
+                                        .contentShape(Rectangle())
+                                        .onTapGesture {
+                                            selected = allocation
+                                        }
+                                    }
+                                    .reorderable()
+                                }
+                                .reorderContainer(for: LineAllocation.self) { difference in
+                                    apply(difference)
+                                }
+                                .padding(.horizontal)
+                                .font(inputFont)
+                                HStack(spacing: 5) {
+                                    LeadingText("")
+                                        .frame(width: Columns.code.width)
+                                    LeadingText("")
+                                        .frame(minWidth: Columns.description.width)
+                                    TrailingText("")
+                                        .frame(width: Columns.debit.width)
+                                    TrailingText("")
+                                        .frame(width: Columns.credit.width)
+                                    Leading {
+                                        Spacer().frame(width: 30)
+                                        insert(before: nil)
+                                    }
+                                    .frame(width: Columns.actions.width)
+                                }
+                                .padding(.horizontal)
+                                .font(inputFont)
+                                Spacer()
                             }
                         }
-                        .reorderable()
-                    }
-                    .reorderContainer(for: LineAllocation.self) { difference in
-                        apply(difference)
-                    }
-                    .padding(.horizontal)
-                    .font(inputFont)
-                    HStack(spacing: 5) {
-                        LeadingText("")
-                            .frame(width: Columns.code.width)
-                        LeadingText("")
-                            .frame(minWidth: Columns.description.width)
-                        TrailingText("")
-                            .frame(width: Columns.debit.width)
-                        TrailingText("")
-                            .frame(width: Columns.credit.width)
-                        Centered {
-                            insert(before: nil)
+                        .palette(.tile)
+                        .cornerRadius(8)
+                        
+                        VStack(spacing: 0) {
+                            Spacer().frame(height: 10)
+                            Leading {
+                                Display(title: "Total \(line.drCr.string) amount", field: line.amount.toString(places: 2, exact: true), leadingSpace: 30, width: 140, inlineTitleWidth: 200)
+                            }
+                            Spacer().frame(height: 10)
+                            Leading {
+                                let textType = (line.amount == total ? ThemeTextType.normal : .strong)
+                                Display(title: "Outstanding \(line.drCr.string) amount", field: (line.amount - total).toString(places: 2, exact: true), leadingSpace: 30, width: 140, textType: textType, titleTextType: textType, inlineTitleWidth: 200)
+                                    .id(total)
+                            }
+                            Spacer().frame(height: 5)
                         }
-                        .frame(width: Columns.actions.width)
+                        .id(line.drCr)
                     }
-                    .padding(.horizontal)
-                    .font(inputFont)
                 }
-                .background(Palette.background.background)
+                Spacer()
             }
         }
-        .background(Palette.alternate.background)
-        .frame(width: 600, height: 400)
+        .background(Palette.background.background)
+        .frame(width: 600, height: 550)
         .onAppear {
             original = MasterData.shared.lineAllocations.filter({$0.statementLine! == line})
             // Make a copy of all the allocations
@@ -556,13 +517,6 @@ struct LineSplitView: View {
                 let new = LineAllocation()
                 new.copy(from: allocation, copyMO: false)
                 allocations.append(new)
-            }
-            if allocations.isEmpty {
-                let new = LineAllocation(statementLine: line.line, expenseCode: ExpenseCode(code: "", desc: "Click to select expense code"), drCr: line.drCr, amount: line.amount, notes: "")
-                allocations.append(new)
-                selected = new
-            } else if allocations.count == 1 && allocations[0].drCr == line.drCr &&  allocations[0].amount == line.amount {
-                selected = allocations[0]
             }
         }
         .sheet(item: $selected, onDismiss: {
@@ -595,23 +549,6 @@ struct LineSplitView: View {
         }
     }
     
-    func info(for allocation: LineAllocation) -> some View {
-        HStack {
-            if allocation.notes.trim() != "" {
-                Button {
-                    allocationInfo = allocation
-                } label: {
-                    Image(systemName: "info.circle").foregroundColor(Palette.alternate.themeText)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-            } else {
-                EmptyView()
-            }
-        }
-        .frame(width: 12)
-    }
-    
     func remove(allocation: LineAllocation) -> some View {
         Button {
             if let index = allocations.firstIndex(where: {$0 == allocation}) {
@@ -628,7 +565,7 @@ struct LineSplitView: View {
     func insert(before: LineAllocation?) -> some View {
         Button {
             let index = allocations.firstIndex(where: {$0 == before}) ?? allocations.endIndex
-            let new = LineAllocation(statementLine: line.line, expenseCode: ExpenseCode(code: "", desc: "Click to select expense code"), drCr: line.drCr, notes: "")
+            let new = LineAllocation(statementLine: line.line, expenseCode: ExpenseCode(code: "", desc: "Click to select expense code"), drCr: line.drCr, amount: line.amount - total)
             allocations.insert(new, at: index)
             selected = new
         } label: {
@@ -650,6 +587,7 @@ struct LineSplitView: View {
         }
         
         line.updateAllocated()
+        line.line.save()
         
         return true
     }
@@ -658,9 +596,15 @@ struct LineSplitView: View {
 struct AllocationView: View {
     @Environment(\.dismiss) var dismiss
     @Bindable var allocation: LineAllocation
-    @Namespace private var namespace
     
-    @State var showSearchValues: Bool = false
+    @Namespace private var autoComplete
+    @FocusState private var focus: FocusField?
+    @State private var selectedExpenseCode: ExpenseCode? = nil
+    @State private var expenseCodeData: [AutoCompleteData] = []
+    @State private var selected: Int? = nil
+    @State private var bridge = AutoCompleteBridge()
+    @State var code: String = ""
+    @State var desc: String = ""
     
     var body: some View {
         
@@ -670,10 +614,10 @@ struct AllocationView: View {
                     
                     Banner(title: Binding.constant("Allocation"), alternateStyle: true, alternateColor: false, height: 50, backAction: backAction, leftTitle: true)
                     
-                    Spacer().frame(height: 30)
+                    Spacer().frame(height: 20)
                     
                     HStack {
-                        // ExpenseCodeView(expenseCode: $allocation.expenseCode, showSearchValues: $showSearchValues, width: 400, inlineTitleWidth: 110, namespace: namespace)
+                        ExpenseCodeView(autoComplete: autoComplete, expenseCode: $selectedExpenseCode, expenseCodeData: $expenseCodeData, selected: $selected, bridge: bridge, width: 350, inlineTitleWidth: 110, codeWidth: 110, focus: $focus)
                         Spacer()
                     }
                     
@@ -681,30 +625,25 @@ struct AllocationView: View {
                     
                     HStack {
                         HStack {
-                            Spacer().frame(width: 8)
+                            Spacer().frame(width: 10)
                             Text("Allocation type")
                             Spacer()
-                        }.frame(width: 123)
-                        Picker("", selection: $allocation.drCr) {
-                            Text("Debit").tag(DebitCreditType.debit)
-                            Text("Credit").tag(DebitCreditType.credit)
+                        }.frame(width: 118)
+                        HStack {
+                            InputSegmented(options: [("Debit", DebitCreditType.debit), ("Credit", DebitCreditType.credit)], selection: $allocation.drCr)
+                            Spacer()
                         }
                         .pickerStyle(.segmented)
-                        .frame(width: 100, height: 40)
+                        .cornerRadius(10)
                         Spacer()
                     }
+                    .focusable(false)
                     
                     Spacer().frame(height: 20)
                     
                     HStack {
-                        InputFloat(title: "Amount", field: $allocation.amount, width: 100, places: 2, maxCharacters: 10, inlineTitle: true, inlineTitleWidth: 110)
+                        InputFloat(title: "Amount", field: $allocation.amount, width: 100, places: 2, maxCharacters: 10, inlineTitle: true, inlineTitleWidth: 110, focus: $focus, focusValue: FocusField.amount)
                         Spacer()
-                    }
-                    
-                    Spacer().frame(height: 20)
-                    
-                    Leading {
-                        Input(title: "Notes", field: $allocation.notes, width: 362, minWidth: 200, inlineTitle: true, inlineTitleWidth: 110)
                     }
                     
                     Spacer()
@@ -712,104 +651,26 @@ struct AllocationView: View {
                 }
                 .background(Palette.alternate.background)
                 
-                if let unwrappedExpenseCode: Binding<ExpenseCode> = $allocation.expenseCode.unwrap() {
-                    ExpenseCodeResultsView(selectedExpenseCode: unwrappedExpenseCode, showSearchValues: $showSearchValues, namespace: namespace, width: 350)
-                } else {
-                    Text("")
+                if focus == .code {
+                    AutoCompleteView(autoComplete: autoComplete, field: FocusField.code, selected: $selected, bridge: bridge, codeWidth: 110, width: 350, data: $expenseCodeData, valid: selectedExpenseCode != nil, cornerRadius: 10)
                 }
             }
-            .onTapGesture {
-                showSearchValues = false
+            .onAppear {
+                selectedExpenseCode = allocation.expenseCode
             }
         }
-        .frame(width: 500, height: 300)
+        .frame(width: 500, height: 230)
     }
     
     func backAction()->(Bool) {
-        if (allocation.expenseCode?.code ?? "") == "" || allocation.amount == 0 {
+        if (selectedExpenseCode?.code ?? "") == "" || allocation.amount == 0 {
                 MessageBox.shared.show("The expense code must be non-blank and the amount must be non-zero.\n\nEither press Re-edit to correct the data, or press Cancel to undo any changes.", cancelText: "Re-edit", okText: "Cancel", okDestructive: true, okAction: {
                     dismiss()
                 })
             return false
         } else {
+            allocation.expenseCode = selectedExpenseCode
             return true
-        }
-    }
-}
-
-struct ExpenseCodeResultsView : View {
-    @Binding var selectedExpenseCode : ExpenseCode
-    @Binding var showSearchValues: Bool
-    var namespace: Namespace.ID
-    var showRows: Int = 7
-    var width: CGFloat = 400
-    
-    var body: some View {
-        
-        if showSearchValues {
-            let data = Combined.list
-            HStack {
-                Spacer().frame(width: 10)
-                VStack(spacing: 0) {
-                    ScrollViewReader { reader in
-                        ScrollView {
-                            VStack(spacing: 0) {
-                                ForEach(data) { combined in
-                                    if let expenseCode = combined.expenseCode{
-                                        let color = expenseCode == selectedExpenseCode ? Palette.autoCompleteSelected : Palette.autoComplete
-                                        VStack(spacing: 0) {
-                                            Spacer()
-                                            HStack {
-                                                Spacer().frame(width: 10)
-                                                LeadingText(expenseCode.code)
-                                                    .frame(width: 80)
-                                                Spacer().frame(width: 10)
-                                                Text(expenseCode.desc)
-                                                    .foregroundColor(color.themeText)
-                                                Spacer()
-                                            }
-                                            Spacer()
-                                        }
-                                        .contentShape(Rectangle())
-                                        .onTapGesture {
-                                            selectedExpenseCode = expenseCode
-                                            showSearchValues = false
-                                        }
-                                        .frame(height: 25)
-                                        .background(color.background)
-                                        .foregroundColor(color.text)
-                                        .id(expenseCode.id)
-                                    } else {
-                                        LeadingText(combined.section ?? "Unknown")
-                                            .frame(height: 25)
-                                            .padding(2)
-                                            .bold()
-                                            .palette(.autoCompleteSection)
-                                            .frame(height: 25)
-                                            .onTapGesture { }
-                                    }
-                                }
-                            }
-                            .scrollTargetLayout()
-                        }
-                        .scrollTargetBehavior(.viewAligned)
-                        .onAppear {
-                            if selectedExpenseCode.code != "" {
-                                reader.scrollTo(selectedExpenseCode.id, anchor: .top)
-                            }
-                        }
-                    }
-                }
-                .background(Palette.subtle.background)
-                .clipShape(.rect(topLeadingRadius: 0, bottomLeadingRadius: 10, bottomTrailingRadius: 10, topTrailingRadius: 0)
-                )
-                .overlay(OpenTopRoundedBorder(cornerRadius: 10).stroke(.gray, lineWidth: 2))
-                Spacer().frame(width: 10)
-            }
-            .frame(width: width)
-            .frame(height: CGFloat(min(showRows, data.count) * 25))
-            .zIndex(99)
-            .matchedGeometryEffect(id: "ExpenseCode", in: namespace, properties: .frame, anchor: .topLeading, isSource: false)
         }
     }
 }
@@ -960,5 +821,119 @@ private struct AttachmentActionMenu : View {
         line.attachmentUrl = nil
         line.line.save()
         actionAttachmentLine = nil
+    }
+}
+
+
+struct ExpenseCodeView : View {
+    var autoComplete: Namespace.ID
+    @Binding var expenseCode: ExpenseCode?
+    @Binding var expenseCodeData: [AutoCompleteData]
+    @Binding var selected: Int?
+    @State var bridge = AutoCompleteBridge()
+    var width: CGFloat
+    var inlineTitleWidth: CGFloat
+    var codeWidth: CGFloat
+    var focus: FocusState<FocusField?>.Binding
+    var blockForwardFocus: Bool = false
+    
+    @State var forceDropdown = false
+    @State var code: String = ""
+    @State var desc: String = ""
+    
+    var body: some View {
+        let detectKeys = AutoComplete.detectKeys.union([.tab])
+        HStack {
+            Input(title: "Expense Code", field: $code, desc: $desc, descOffset: codeWidth, width: width, padding: 12, inlineTitle: true, inlineTitleWidth: inlineTitleWidth, cornerRadius: 10, autoCorrect: false, isEnabled: true, focus: focus, focusValue: FocusField.code, pickerAction: pickerAction, pickerDisabled: pickerDisabled, onKeyPress: expenseCodeKeyPress, detectKeys: detectKeys, onChange: { newValue in
+                    set(expenseCode: newValue)
+                    expenseCodeData = getExpenseCodeList()
+            })
+            .matchedGeometryEffect(id:  FocusField.code, in: autoComplete, anchor: .bottomTrailing)
+            .onChange(of: focus.wrappedValue) { (oldValue, newValue) in
+                changeFocus(leaving: oldValue, entering: newValue)
+            }
+            .focused(focus, equals: .code)
+            Spacer()
+        }
+        .onAppear {
+            set(expenseCode: expenseCode?.code ?? "")
+            bridge.onSelect = { chosen in
+                Task { @MainActor in
+                    code = chosen
+                    await Task.yield()
+                }
+            }
+        }
+        .frame(width: width + inlineTitleWidth + 30)
+    }
+    
+    private func pickerAction() {
+        focus.wrappedValue = FocusField.code
+        forceDropdown.toggle()
+        expenseCodeData = getExpenseCodeList()
+    }
+    
+    private func pickerDisabled() -> Bool {
+        (code != "")
+    }
+    
+    private func changeFocus(leaving: FocusField?, entering: FocusField?) {
+        forceDropdown = false
+        let listSelected = selected
+        switch leaving {
+        case .code:
+            forceDropdown = false
+            let list = getExpenseCodeList()
+            if list.count == 1 || (list.count > 0 && listSelected != nil) {
+                set(expenseCode: (list[listSelected ?? 0].code))
+            } else if expenseCode == nil {
+                set(expenseCode: "")
+            }
+        default:
+            break
+        }
+    }
+    
+    private func set(expenseCode newValue: String) {
+        let newExpenseCode = ExpenseCode.expenseCode(code: newValue)
+        if expenseCode != newExpenseCode {
+            expenseCode = newExpenseCode
+        }
+        code = newValue
+        desc = expenseCode?.desc ?? "Invalid expense code"
+    }
+    
+    private func expenseCodeKeyPress(_ press: KeyPress) -> (KeyPress.Result, String?) {
+        switch press.key {
+        case .tab:
+            // Don't move out of field when Tab
+            let isShift = press.modifiers.contains(.shift)
+            if blockForwardFocus && !isShift {
+                // Simulate leaving field but then don't
+                changeFocus(leaving: FocusField.code, entering: nil)
+                return (.handled, code)
+            } else {
+                return (.ignored, nil)
+            }
+        default:
+            let handled = AutoComplete.onKeyPress(press, selected: $selected, maxSelected: expenseCodeData.count) {
+                set(expenseCode: expenseCodeData[selected!].code)
+            }
+            return (handled, nil)
+        }
+    }
+    
+    private func getExpenseCodeList() -> [AutoCompleteData] {
+        selected = nil
+        if code != "" || forceDropdown {
+            return MasterData.shared.expenseCodes
+                .filter({ (code == "" && forceDropdown) ? true : Utility.wordSearch(for: code.trim(), in: "\($0.code) \($0.desc)")
+                    && !$0.retired})
+                .sorted(by: {$0.code < $1.code}).enumerated()
+                .map({ (index, element) in
+                    AutoCompleteData(index: index, code: element.code, desc: element.desc)})
+        } else {
+            return []
+        }
     }
 }

@@ -55,8 +55,7 @@ struct RootView : View {
                         ScrollView {
                             LazyVGrid(columns: [GridItem(.flexible(minimum: 10))], spacing: 5) {
                                 ForEach(MasterData.shared.bankAccounts) { (bankAccount) in
-                                    bankAccountTileView(selectedBankAccount: bankAccount)
-                                        .id(bankAccount.description)
+                                    BankAccountTileView(bankAccount: bankAccount, path: $path)
                                 }
                                 .reorderable()
                             }
@@ -125,20 +124,25 @@ struct RootView : View {
             path.append(Destination.bankAccount(bankAccount: BankAccount()))
         }
     }
+}
+
+struct BankAccountTileView : View {
+    @Bindable var bankAccount: BankAccount
+    @Binding var path: NavigationPath
     
-    func bankAccountTileView(selectedBankAccount: BankAccount) -> some View {
-        return ListTileView(color: Palette.tile) {
+    var body: some View {
+        ListTileView(color: Palette.tile) {
             HStack {
-                LeadingText(selectedBankAccount.desc)
+                LeadingText(bankAccount.desc)
                     .frame(width: 300)
                 Spacer().frame(width: 30)
-                Text(selectedBankAccount.status)
+                Text(bankAccount.status)
                     .foregroundColor(Palette.tile.themeText)
                 Spacer()
                 Trailing {
                     Button {
                         MessageBox.shared.show("This will delete the bank account and all statement detail\n\nAre you sure you want to do this?", cancelText: "Cancel", okText: "Delete", okDestructive: true, okAction: {
-                            selectedBankAccount.cascadeDelete()
+                            bankAccount.cascadeDelete()
                         })
                     } label: {
                         Image(systemName: "trash.circle.fill")
@@ -150,7 +154,7 @@ struct RootView : View {
             }
         }
         .onTapGesture {
-            path.append(Destination.bankAccount(bankAccount: selectedBankAccount))
+            path.append(Destination.bankAccount(bankAccount: bankAccount))
         }
     }
 }

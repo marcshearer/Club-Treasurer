@@ -10,6 +10,8 @@ import SwiftUI
 enum FocusField : Hashable, Equatable {
     case code
     case desc
+    case notes
+    case amount
     case other
 }
 

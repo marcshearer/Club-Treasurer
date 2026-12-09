@@ -19,11 +19,11 @@ struct Input : View {
     var placeHolder: String = ""
     var secure: Bool = false
     var topSpace: CGFloat = inputTopHeight
-    var leadingSpace: CGFloat = 0
+    var leadingSpace: CGFloat = 10
     var height: CGFloat = inputDefaultHeight
     var width: CGFloat = 1000
-    var lineLimit: Int = 1
     var minWidth: CGFloat? = nil
+    var padding: CGFloat = 0
     var inlineTitle: Bool = false
     var inlineTitleWidth: CGFloat = 150
     var cornerRadius: CGFloat = inputCornerRadius
@@ -37,6 +37,7 @@ struct Input : View {
     var focusValue: FocusField?
     var useTextEditor: Bool = false
     var pickerAction: (()->())?
+    var pickerDisabled: (()->(Bool))?
     var onKeyPress: ((KeyPress)->(KeyPress.Result, String?))?
     var detectKeys: Set<KeyEquivalent>?
     var onChange: ((String)->())?
@@ -45,7 +46,7 @@ struct Input : View {
 
     var body: some View {
         let pickerWidth: CGFloat = (pickerAction == nil ? 0 : inputDefaultHeight * 0.95)
-        VStack(spacing: 0) {
+        VStack(alignment: .leading, spacing: 0) {
             if title != nil && !inlineTitle {
                 InputTitle(title: title, message: message, messageOffset: messageOffset, topSpace: topSpace, isEnabled: isEnabled)
                     .frame(width: width + (inlineTitle ? inlineTitleWidth : 0) + leadingSpace + 67)
@@ -53,15 +54,29 @@ struct Input : View {
             } else {
                 Spacer().frame(height: topSpace)
             }
-            HStack {
+            
+            if title == nil || inlineTitle, let message = message {
+                HStack(spacing: 0) {
+                    Spacer()
+                    Text(message.wrappedValue)
+                        .foregroundColor(Palette.input.strongText)
+                }
+                .if(debugInputColors) { view in view.background(.cyan)}
+                .frame(minWidth: ((minWidth ?? width) + leadingSpace + (inlineTitle ? inlineTitleWidth : 0)) - cornerRadius + 5, maxWidth: (width + leadingSpace + (inlineTitle ? inlineTitleWidth : 0)) - cornerRadius + 5)
+                .frame(height: 14)
+            }
+            
+            HStack(spacing: 0) {
                 Spacer().frame(width: leadingSpace)
+                    .if(debugInputColors) { view in view.background(.black)}
                 if title != nil && inlineTitle {
-                    HStack {
+                    HStack(spacing: 0) {
                         Text(title!)
                             .font(inputFont)
                         Spacer()
                     }
                     .frame(width: inlineTitleWidth)
+                    .if(debugInputColors) { view in view.background(.yellow)}
                 }
                 ZStack(alignment: .leading){
                     HStack {
@@ -87,6 +102,7 @@ struct Input : View {
                                 }
                                 .frame(minWidth: (minWidth ?? width) - descOffset - pickerWidth, maxWidth:  width - descOffset - pickerWidth)
                             }
+                            .if(debugInputColors) { view in view.background(.blue)}
                         }
                     }
                     if let pickerAction = pickerAction, isEnabled {
@@ -94,6 +110,10 @@ struct Input : View {
                             Spacer()
                             pickerButton(width: pickerWidth, height: height, pickerAction: pickerAction)
                                 .frame(width: pickerWidth, height: height)
+                                .if(pickerDisabled != nil) { (view) in
+                                    view.disabled(pickerDisabled!())
+                                        .opacity(pickerDisabled!() ? 0.5 : 1.0)
+                                }
                         }
                     }
                     if field.isEmpty && placeHolder != "" && (pickerAction == nil || !isReadOnly || !isEnabled) {
@@ -113,11 +133,14 @@ struct Input : View {
                                 SecureField("", text: $field)
                                     .font(inputFont)
                                     .onChange(of: field, initial: false) { (_, value) in
-                                        if let limitText = limitText, value.count > limitText {
-                                            field = String(value.prefix(limitText))
+                                        Task { @MainActor in
+                                            if let limitText = limitText, value.count > limitText {
+                                                field = String(value.prefix(limitText))
+                                            }
+                                            onChange?(value)
                                         }
-                                        onChange?(value)
                                     }
+                                    .padding(.horizontal, padding)
                                     .textFieldStyle(PlainTextFieldStyle())
                                     .disabled(!isEnabled || isReadOnly)
                                     .foregroundColor(isEnabled ? Palette.input.text : Palette.input.faintText)
@@ -137,12 +160,14 @@ struct Input : View {
                                             return handled
                                         }
                                     }
+                                    .if(debugInputColors) { view in view.background(.red)}
                                 Spacer()
                             }
                         } else if useTextEditor {
                             VStack {
                                 if isEnabled && !isReadOnly {
                                     TextEditor(text: $field)
+                                        .padding(.horizontal, padding)
                                         .font(inputFont)
                                         .onChange(of: field, initial: false)
                                     { (_, value) in
@@ -180,6 +205,7 @@ struct Input : View {
                                             return handled
                                         }
                                     }
+                                    .if(debugInputColors) { view in view.background(.red)}
                                 } else {
                                     VStack {
                                         Spacer()
@@ -199,13 +225,14 @@ struct Input : View {
                                         }
                                     }
                                     .frame(minWidth: descOffset == 0 ? (minWidth ?? width) - pickerWidth : descOffset, maxWidth: descOffset == 0 ? width - pickerWidth : descOffset)
+                                    .if(debugInputColors) { view in view.background(.red)}
                                 }
                             }
                             .font(inputFont)
                             .frame(height: height)
                         } else {
-                            BorderlessTextField(text: $field, selection: $selection)
-                                .font(inputFont)
+                            BorderlessTextField(text: $field, selection: $selection, font: inputFont)
+                                .padding(.horizontal, padding)
                                 .onChange(of: field, initial: false) { (oldValue, value) in
                                     if let limitText = limitText, value.count > limitText {
                                         field = String(value.prefix(limitText))
@@ -244,6 +271,7 @@ struct Input : View {
                                     }
                                 }
                                 .frame(minWidth: descOffset == 0 ? (minWidth ?? width) - pickerWidth : descOffset, maxWidth: descOffset == 0 ? width - pickerWidth : descOffset)
+                                .if(debugInputColors) { view in view.background(.red)}
                             Spacer()
                         }
                     }
@@ -263,9 +291,12 @@ struct Input : View {
                     }
                 }
                 .frame(minWidth: (minWidth ?? width), maxWidth: width)
+                Spacer()
             }
+            .frame(minWidth: ((minWidth ?? width) + leadingSpace + (inlineTitle ? inlineTitleWidth : 0) + 10), maxWidth: (width + leadingSpace + (inlineTitle ? inlineTitleWidth : 0) + 10))
+            .font(inputFont)
         }
-        .frame(height: height + topSpace + (title == nil || inlineTitle ? 0 : 20))
+        .frame(height: height + topSpace + (title == nil || inlineTitle ? 0 : 20) + (inlineTitle && message != nil ? 14 : 0))
         .onAppear {
             desc?.wrappedValue = "Invalid Expense Code"
         }

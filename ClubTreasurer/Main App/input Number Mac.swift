@@ -13,7 +13,7 @@ struct InputNumberMac : View {
     @Binding var field: Float
     var message: Binding<String>?
     var topSpace: CGFloat = 0
-    var leadingSpace: CGFloat = 0
+    var leadingSpace: CGFloat = 10
     var height: CGFloat = 30
     var width: CGFloat?
     var cornerRadius: CGFloat
@@ -22,6 +22,8 @@ struct InputNumberMac : View {
     var maxCharacters: Int
     var inlineTitle: Bool = true
     var inlineTitleWidth: CGFloat = 180
+    var focus: FocusState<FocusField?>.Binding?
+    var focusValue: FocusField?
     var onChange: ((Float?)->())?
     
     @State private var refresh = false
@@ -60,7 +62,6 @@ struct InputNumberMac : View {
                         Spacer()
                         HStack {
                             if let title = title {
-                                Spacer().frame(width: 8)
                                 Text(title)
                             }
                             Spacer()
@@ -71,12 +72,15 @@ struct InputNumberMac : View {
                     .if(debugInputColors) { view in view.background(.yellow)}
                 }
 
-                Spacer().frame(width: 14)
+                Spacer().frame(width: 8)
                 HStack {
                     UndoWrapper(text) { text in
                         TextField("", text: text)
                             .padding(.horizontal, 12)
                             .textFieldStyle(.plain)
+                            .if(focus != nil && focusValue != nil) { view in
+                                view.focused(focus!, equals: focusValue!)
+                            }
                             .onChange(of: text.wrappedValue, initial: false) { (_, newValue) in
                                 let filtered = newValue.filter { characters.contains($0) }
                                 let oldField = field
@@ -135,7 +139,7 @@ struct InputNumberMac : View {
         }
         .frame(height: self.height + ((self.inlineTitle ? 0 : self.topSpace) + (title == nil || inlineTitle ? 0 : 30)))
         .if(width != nil) { (view) in
-            view.frame(width: width! + leadingSpace + (inlineTitle && title != nil ? inlineTitleWidth : 0) + 40)
+            view.frame(width: width! + leadingSpace + (inlineTitle && title != nil ? inlineTitleWidth : 0) + 60)
         }
         .focusEffectDisabled()
         .if(debugInputColors) { view in view.background(.green)}

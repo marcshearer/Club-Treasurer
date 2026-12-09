@@ -11,10 +11,10 @@ struct Display : View {
     
     var title: String?
     let field: String
-    var message: String = ""
+    var message: String? = nil
     var topSpace: CGFloat = 0
-    var leadingSpace: CGFloat = 0
-    var height: CGFloat = 30
+    var leadingSpace: CGFloat = 10
+    var height: CGFloat = inputDefaultHeight
     var width: CGFloat?
     var minWidth: CGFloat?
     var messageOffset: CGFloat = 0
@@ -44,10 +44,10 @@ struct Display : View {
             HStack(spacing: 0) {
                 HStack(spacing: 0) {
                     Spacer().frame(width: leadingSpace)
+                        .if(debugInputColors) { view in view.background(.black)}
                     if title != nil && inlineTitle {
-                        HStack {
-                            Spacer().frame(width: 8)
-                            VStack(spacing: 0) {
+                        HStack(spacing: 0) {
+                            VStack(alignment: .leading, spacing: 0) {
                                 Spacer().frame(height: 4)
                                 Text(title!)
                                     .foregroundColor(color.textColor(titleTextType))
@@ -58,13 +58,11 @@ struct Display : View {
                         .frame(width: inlineTitleWidth)
                         .frame(height: height).layoutPriority(999)
                         .if(debugInputColors) { view in view.background(Color.yellow)}
-                        Spacer().frame(width: 10)
-                            .if(debugInputColors) { view in view.background(Color.cyan)}
                     }
                     HStack {
                         VStack(spacing: 0) {
                             HStack {
-                                Spacer().frame(width: 6)
+                                Spacer().frame(width: 8)
                                 LeadingText(field)
                                     .truncationMode(.tail)
                                     .foregroundColor(color.textColor(textType))
@@ -75,7 +73,7 @@ struct Display : View {
                                         view.frame(width: messageOffset)
                                     }
                                     .if(debugInputColors) { view in view.background(Color.red)}
-                                if messageOffset != 0 {
+                                if messageOffset != 0, let message = message {
                                     Text(message)
                                         .foregroundColor(color.textColor(messageTextType))
                                         .if(debugInputColors) { view in view.background(Color.cyan)}
@@ -97,11 +95,10 @@ struct Display : View {
                 }
                 Spacer()
             }
-            .frame(minWidth: width == nil ? width : ((minWidth ?? width!) + leadingSpace + (inlineTitle ? inlineTitleWidth : 0) + 10), maxWidth: width == nil ? width : (width! + leadingSpace + (inlineTitle ? inlineTitleWidth : 0) + 10))
+            .frame(minWidth: width == nil ? width : ((minWidth ?? width!) + leadingSpace + (inlineTitle ? inlineTitleWidth : 0) + 20), maxWidth: width == nil ? width : (width! + leadingSpace + (inlineTitle ? inlineTitleWidth : 0) + 20))
             .font(inputFont)
         }
         .frame(height: self.height + self.topSpace + (title != nil && !inlineTitle ? 24 : 0))
         .if(debugInputColors) { view in view.background(Color.green)}
-        
     }
 }

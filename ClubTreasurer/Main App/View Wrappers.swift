@@ -8,10 +8,10 @@
 import SwiftUI
 
 struct LeadingAttributedText: View {
-    @State var text: AttributedString
+    let text: AttributedString
     
-    init(_ text: AttributedString) {
-        _text = State(initialValue: text)
+    init(text: AttributedString) {
+        self.text = text
     }
     
     var body: some View {
@@ -25,10 +25,10 @@ struct LeadingAttributedText: View {
 }
 
 struct LeadingText: View {
-    @State var text: String
+    let text: String
     
     init(_ text: String) {
-        _text = State(initialValue: text)
+        self.text = text
     }
     
     var body: some View {
@@ -42,10 +42,10 @@ struct LeadingText: View {
 }
 
 struct CenteredAttributedText: View {
-    @State var text: AttributedString
+    let text: AttributedString
     
-    init(_ text: AttributedString) {
-        _text = State(initialValue: text)
+    init(text: AttributedString) {
+        self.text = text
     }
     
     var body: some View {
@@ -59,10 +59,10 @@ struct CenteredAttributedText: View {
 }
 
 struct CenteredText: View {
-    @State var text: String
+    let text: String
     
     init(_ text: String) {
-        _text = State(initialValue: text)
+        self.text = text
     }
     
     var body: some View {
@@ -89,11 +89,12 @@ struct BindCenteredText: View {
 }
 
 struct TrailingText: View {
-    @State var text: String
+    let text: String
     
     init(_ text: String) {
-        _text = State(initialValue: text)
+        self.text = text
     }
+
     
     var body: some View {
         HStack {
@@ -106,10 +107,10 @@ struct TrailingText: View {
 }
 
 struct TrailingAttributedText: View {
-    @State var text: AttributedString
+    let text: AttributedString
     
-    init(_ text: AttributedString) {
-        _text = State(initialValue: text)
+    init(text: AttributedString) {
+        self.text = text
     }
     
     var body: some View {
@@ -123,10 +124,10 @@ struct TrailingAttributedText: View {
 }
 
 struct MiddleCenteredAttributed: View {
-    var text: AttributedString
-    var width: CGFloat? = nil
-    var height: CGFloat? = nil
-    var padding: CGFloat = 0
+    let text: AttributedString
+    let width: CGFloat? = nil
+    let height: CGFloat? = nil
+    let padding: CGFloat = 0
     
     var body: some View {
         MiddleCentered(width: width, height: height, padding: padding) { Text(text) }

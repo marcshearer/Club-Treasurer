@@ -24,17 +24,18 @@ struct BankAccountView: View {
                 Banner(title: Binding.constant((newAccount ? "New " : "") + title + (newAccount ? "" : " - \(bankAccount.desc)")), backAction: backAction, leftTitle: true)
                 Spacer().frame(height: 10)
                 InsetView(title: "Details", color: Palette.alternate) {
-                    Middle {
-                        Leading {
-                            Input(title: "Description", field: $bankAccount.desc, message: $message, topSpace: 0, width: 400, minWidth: 200, inlineTitle: true, inlineTitleWidth: 100, cornerRadius: 10)
+                    Leading {
+                        VStack(alignment: .leading, spacing: 10) {
+                            Input(title: "Description", field: $bankAccount.desc, message: $message, topSpace: 0, width: 400, minWidth: 200, inlineTitle: true, inlineTitleWidth: 130, cornerRadius: 10)
                                 .onChange(of: bankAccount.desc, initial: true) { _, newValue in
                                     message = bankAccount.saveMessage
                                 }
+                            Display(title: "Opening balance", field: bankAccount.openingBalance.toString(places: 2, exact: true), width: 200, cornerRadius: 10, inlineTitle: true, inlineTitleWidth: 130)
+                            Display(title: "Current balance", field: bankAccount.currentBalance.toString(places: 2, exact: true), width: 200, cornerRadius: 10, inlineTitle: true, inlineTitleWidth: 130)
+                            Spacer().frame(height: 8)
                         }
-                        Spacer().frame(height: 8)
                     }
                 }
-                .frame(height: 90)
                 Spacer().frame(height: 10)
                 InsetView(title: "Statements", color: Palette.alternate) {
                     VStack {
@@ -43,7 +44,7 @@ struct BankAccountView: View {
                             LazyVStack {
                                 let data = bankAccount.statements
                                 ForEach(data) { (statement) in
-                                    statementTileView(selectedStatement: statement)
+                                    StatementTileView(bankAccount: bankAccount, statement: statement, path: $path)
                                 }
                             }
                         }
@@ -89,23 +90,36 @@ struct BankAccountView: View {
             path.append(Destination.statement(statement: Statement(bankAccount: bankAccount)))
         }
     }
-    
-    func statementTileView(selectedStatement: Statement) -> some View {
-        return ListTileView(color: Palette.tile) {
+}
+
+struct StatementTileView : View {
+    @Bindable var bankAccount: BankAccount
+    @Bindable var statement: Statement
+    @Binding var path: NavigationPath
+
+    var body: some View {
+        
+        ListTileView(color: Palette.tile) {
             HStack {
-                LeadingText(selectedStatement.desc)
+                LeadingText(statement.desc)
                     .frame(width: 300)
                 Spacer().frame(width: 30)
-                Text(selectedStatement.statementDate.toString(format: "d MMMM YYYY"))
+                LeadingText(statement.statementDate.toString(format: "d MMMM YYYY"))
                     .frame(minWidth: 100, maxWidth: 200)
                 Spacer().frame(width: 30)
-                Text(selectedStatement.status)
+                Text(statement.status)
                     .foregroundColor(Palette.tile.themeText)
                 Spacer()
                 Trailing {
                     Button {
                         MessageBox.shared.show("This will delete the statement and all statement detail\n\nAre you sure you want to do this?", cancelText: "Cancel", okText: "Delete", okDestructive: true, okAction: {
-                            selectedStatement.cascadeDelete()
+                            let message = statement.checkAccountValues(deleting: true)
+                            MessageBox.shared.hide()
+                            Utility.mainThread {
+                                MessageBox.shared.show((message ?? ""), if: message != nil, height: (message?.count ?? 0) > 200 ? 400 : nil, okAction: {
+                                    statement.cascadeDelete()
+                                })
+                            }
                         })
                     } label: {
                         Image(systemName: "trash.circle.fill")
@@ -118,7 +132,7 @@ struct BankAccountView: View {
         }
         .onTapGesture {
             bankAccount.save()
-            path.append(Destination.statement(statement: selectedStatement))
+            path.append(Destination.statement(statement: statement))
         }
     }
 }

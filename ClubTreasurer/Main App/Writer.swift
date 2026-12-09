@@ -62,12 +62,15 @@ enum ColumnId {
     case sequence
     case transDate
     case transType
+    case transNotes
+    case transPayee
     case text
     case transDrCr
     case transDrAmount
     case transCrAmount
     case transAmount
     case transNetAmount
+    case transBalance
     case expenseCode
     case expenseDescription
     case expenseNumber
@@ -77,7 +80,7 @@ enum ColumnId {
     case allocCrAmount
     case allocAmount
     case allocNetAmount
-    case allocNotes
+
     case attachment
     case detail
     case other
@@ -95,8 +98,9 @@ class Column {
     var width: Float?
     var roundNumber: Int?
     var sortedDynamic: Bool = false
+    var total: Bool = false
     
-    init(id: ColumnId = .other, title: String, cellType: CellType = .string, rowCalculation: ((Int,Int)->String)? = nil, dataCalculation: ((Int,Int,ViewModel)->String)? = nil, dataTable: DataTable? = nil, dataColumn: String? = nil, format: UnsafeMutablePointer<lxw_format>? = nil, width: Float? = nil, roundNumber: Int? = nil, sortedDynamic: Bool = false) {
+    init(id: ColumnId = .other, title: String, cellType: CellType = .string, rowCalculation: ((Int,Int)->String)? = nil, dataCalculation: ((Int,Int,ViewModel)->String)? = nil, dataTable: DataTable? = nil, dataColumn: String? = nil, format: UnsafeMutablePointer<lxw_format>? = nil, width: Float? = nil, roundNumber: Int? = nil, sortedDynamic: Bool = false, total: Bool = false) {
         self.id = id
         self.title = title
         self.cellType = cellType
@@ -108,6 +112,7 @@ class Column {
         self.width = width
         self.roundNumber = roundNumber
         self.sortedDynamic = sortedDynamic
+        self.total = total
     }
 }
 
@@ -350,8 +355,9 @@ class SummaryWriter : WriterBase {
         // Setup detail columns
         let dataLookupColumns = [findColumn(writer.data.columns, .statement),
                                  findColumn(writer.data.columns, .transType),
+                                 findColumn(writer.data.columns, .transPayee),
+                                 findColumn(writer.data.columns, .transNotes),
                                  findColumn(writer.data.columns, .allocNetAmount),
-                                 findColumn(writer.data.columns, .allocNotes),
                                  findColumn(writer.data.columns, .attachment),
                                  -findColumn(writer.data.columns, .attachment),
                                  findColumn(writer.data.columns, .text)]
@@ -372,19 +378,21 @@ class SummaryWriter : WriterBase {
             
             if dataColumn < 0 {
                 // Special column to hyperlink to hidden column
-                for row in dataStartRow..<(dataStartRow + 100) {
+                for rowIndex in 0..<writer.data.maxExpenseCount {
+                    let row = dataStartRow + rowIndex
+                    let firstColumn = writer.data.columns.firstIndex(where: {$0.id == .expenseCode})!
+                    let lastColumn = writer.data.columns.firstIndex(where: {$0.id == .attachment})!
                     let hiddenColumn = dataLookupColumns.firstIndex(where: {$0 > 0 && writer.data.columns[$0].id == .attachment})!
                     let cell = cell(row, detailStartColumn + hiddenColumn, columnFixed: true)
-                    let formula = "=IF(\(cell)=\"\",\"\",HYPERLINK(\"#\"&\(cell),\"View detail\"))"
+                    let formula = "=IF(\(cell)=\"\",\"\",HYPERLINK(\"#\'\(writer.data.name)'!\"&ADDRESS(\(cell),\(firstColumn + 1))&\":\"&ADDRESS(\(cell),\(lastColumn + 1)),\"View detail\"))"
                     write(cellType: .stringFormula, worksheet: worksheet, row: row, column: detailStartColumn + index, content: formula)
                 }
             } else {
                 // Other colums including hidden column
                 if column.id == .attachment {
                     // Hidden link to attachment
-                    let firstColumn = writer.data.columns.firstIndex(where: {$0.id == .expenseCode})!
-                    let lastColumn = writer.data.columns.firstIndex(where: {$0.id == .attachment})!
-                    let formula = "\(address(id: column.id, column: index, targetColumn: firstColumn))&\":\"&\(address(id: column.id, column: index, targetColumn: lastColumn))"
+                    let expenseColumn = writer.data.columns.firstIndex(where: {$0.id == .expenseCode})!
+                    let formula = "=\(row(id: column.id, column: index, targetColumn: expenseColumn))"
                     write(cellType: .string.forceFormula, worksheet: worksheet, row: dataStartRow, column: detailStartColumn + index, content: formula, dynamic: true)
                 } else {
                     let formula = "=\(combinedFilter(target: column.id, row: dataStartRow, column: detailStartColumn + index, lookupRow: expenseDropdownRow, lookupColumn: expenseDropdownColumn, lookupRowFixed: true))"
@@ -408,7 +416,7 @@ class SummaryWriter : WriterBase {
         // Total row
         for (index, dataColumn) in dataLookupColumns.enumerated() {
             let column = writer.data.columns[abs(dataColumn)]
-            if column.id == .allocNetAmount {
+            if column.total {
                 let formula = "=SUM(\(arrayRef)(\(cell(dataStartRow, rowFixed: true, detailStartColumn + index))))"
                 write(cellType: column.cellType, worksheet: worksheet, row: totalRow, column: detailStartColumn + index, content: formula, dynamic: true, format: formatZeroFloatBold)
             } else if index == 0 {
@@ -425,13 +433,13 @@ class SummaryWriter : WriterBase {
         return formula
     }
     
-    func address(id: ColumnId, column: Int, targetColumn: Int) -> String {
-        "ADDRESS(\(combinedFilter(target: id, row: dataStartRow, column: detailStartColumn + column, lookupRow: expenseDropdownRow, lookupColumn: expenseDropdownColumn, lookupRowFixed: true, rowOnly: true)),\(targetColumn + 1),,,\"\(writer.data.name)\")"
+    func row(id: ColumnId, column: Int, targetColumn: Int) -> String {
+        "\(combinedFilter(target: id, row: dataStartRow, column: detailStartColumn + column, lookupRow: expenseDropdownRow, lookupColumn: expenseDropdownColumn, lookupRowFixed: true, rowOnly: true, notFound: "\"\""))"
     }
     
-    func combinedFilter(target: ColumnId, row: Int, column: Int, lookupRow: Int, lookupColumn: Int, lookupRowFixed: Bool, rowOnly: Bool = false) -> String {
+    func combinedFilter(target: ColumnId, row: Int, column: Int, lookupRow: Int, lookupColumn: Int, lookupRowFixed: Bool, rowOnly: Bool = false, notFound: String = "0") -> String {
         let expenseFilter = expenseCodeFilter(target: target, lookupRow: lookupRow, lookupColumn: lookupColumn, lookupRowFixed: false, rowOnly: rowOnly)
-        let formula = "\(filter)(\(expenseFilter)*\(statementFilter()),0)"
+        let formula = "\(filter)(\(expenseFilter)*\(statementFilter()),\(notFound))"
         return formula
     }
     
@@ -473,6 +481,7 @@ class DataWriter : WriterBase {
     var netAmountColumn: Int!
     
     var columns: [Column] = []
+    var maxExpenseCount: Int = 0
     
     init(writer: Writer) {
         super.init(writer: writer)
@@ -493,6 +502,8 @@ class DataWriter : WriterBase {
                    Column(id: .sequence, title: "Sequence", cellType: .integer, dataTable: .line, dataColumn: "sequence", width: 8),
                    Column(id: .transDate, title: "Trans Date", cellType: .date, dataTable: .line, dataColumn: "date", width: 10),
                    Column(id: .transType, title: "Trans Type", dataTable: .transType, dataColumn: "code"),
+                   Column(id: .transPayee, title: "Trans Payee", dataTable: .line, dataColumn: "payee", width: 15),
+                   Column(id: .transNotes, title: "Trans Notes", dataTable: .line, dataColumn: "notes", width: 15),
                    Column(id: .text, title: "Text", dataTable: .line, dataColumn: "text", width: 80),
                    Column(id: .transDrCr, title: "Trans Debit / Credit", dataTable: .line, dataColumn: "drCr", width: 7),
                    Column(id: .transAmount, title: "Trans Amount", cellType: .float, dataTable: .line, dataColumn: "amount", width: 10),
@@ -502,8 +513,7 @@ class DataWriter : WriterBase {
                    Column(id: .expenseNumber, title: "Expense Number", cellType: .integer, dataTable: .expenseCode, dataColumn: "export", width: 10),
                    Column(id: .allocDrCr, title: "Alloc Debit / Credit", dataTable: .allocation, dataColumn: "drCr", width: 10),
                    Column(id: .allocAmount, title: "Alloc Amount", cellType: .float, dataTable: .allocation, dataColumn: "amount", width: 10),
-                   Column(id: .allocNetAmount, title: "Net Alloc Amount", cellType: .floatFormula, rowCalculation: netAmount, width: 10),
-                   Column(id: .allocNotes, title: "Alloc Notes", dataTable: .allocation, dataColumn: "notes", width: 25),
+                   Column(id: .allocNetAmount, title: "Net Alloc Amount", cellType: .floatFormula, rowCalculation: netAmount, width: 10, total: true),
                    Column(id: .attachment, title: "Attachment", cellType: .url, dataTable: .line, dataColumn: "attachmentUrl", width: 14)]
         
         // Writer column headings
@@ -514,6 +524,8 @@ class DataWriter : WriterBase {
             }
         }
         
+        // Scan lines
+        var expenseCounts: [UUID:Int] = [:]
         for statement in statements {
             for line in statement.lines {
                 var allocations: [LineAllocation?] = line.allocations
@@ -521,7 +533,7 @@ class DataWriter : WriterBase {
                 let lineTotal: Float = line.signedAmount
                 if lineTotal != allocationTotal {
                     // Add an unallocated amount
-                    allocations.append(LineAllocation(statementLine: line, expenseCode: writer.unallocatedExpenseCode, drCr: line.drCr, amount: (lineTotal - allocationTotal) * line.drCr.mult, notes: ""))
+                    allocations.append(LineAllocation(statementLine: line, expenseCode: writer.unallocatedExpenseCode, drCr: line.drCr, amount: (lineTotal - allocationTotal) * line.drCr.mult))
                 }
                 for allocation in allocations {
                     for (index, column) in columns.enumerated() {
@@ -531,10 +543,12 @@ class DataWriter : WriterBase {
                             write(cellType: column.cellType, worksheet: worksheet, row: dataRow, column: index, content: calculation(dataRow, index), format: column.format)
                         }
                     }
+                    expenseCounts[(allocation?.expenseCode?.id ?? nullUUID), default: 0] += 1
                     dataRow += 1
                 }
             }
         }
+        maxExpenseCount = Array(expenseCounts.values).max() ?? 0
         
         // Underline description row (thick)
         setConditionalFormat(worksheet: worksheet, fromRow: headerRow, fromColumn: 0, toRow: headerRow, toColumn: columns.count - 1, formula: "TRUE", stopIfTrue: true, format: formatThickUnderline!)
@@ -638,10 +652,13 @@ class StatementDetailWriter : WriterBase {
         // Setup columns
         columns = [Column(id: .transDate, title: "Date", cellType: .date, dataTable: .line, dataColumn: "date", width: 10),
                    Column(id: .transType, title: "Type", dataTable: .transType, dataColumn: "code"),
+                   Column(id: .transPayee, title: "Payee", dataTable: .line, dataColumn: "payee", width: 15),
+                   Column(id: .transNotes, title: "Notes", dataTable: .line, dataColumn: "notes", width: 15),
                    Column(id: .text, title: "Text", dataTable: .line, dataColumn: "text", width: 80),
-                   Column(id: .transDrAmount, title: "Debit", cellType: .float, dataCalculation: debitCreditAmount, width: 10),
-                   Column(id: .transCrAmount, title: "Credit", cellType: .float, dataCalculation: debitCreditAmount, width: 7),
-                   Column(id: .transNetAmount, title: "Net", cellType: .float, dataCalculation: netAmount, width: 10),
+                   Column(id: .transDrAmount, title: "Debit", cellType: .float, dataCalculation: debitCreditAmount, width: 10, total: true),
+                   Column(id: .transCrAmount, title: "Credit", cellType: .float, dataCalculation: debitCreditAmount, width: 7, total: true),
+                   Column(id: .transNetAmount, title: "Net", cellType: .float, dataCalculation: netAmount, width: 10, total: true),
+                   Column(id: .transBalance, title: "Balance", cellType: .float, dataTable: .line, dataColumn: "balance", width: 10),
                    Column(id: .attachment, title: "Attachment", cellType: .url, dataTable: .line, dataColumn: "attachmentUrl", width: 14)]
         
         // Writer column headings
@@ -652,6 +669,7 @@ class StatementDetailWriter : WriterBase {
             }
         }
         
+        // Write body lines
         for line in statement.lines {
             for (index, column) in columns.enumerated() {
                 if let value = getString(column: column, statement: statement, line: line) {
@@ -667,7 +685,7 @@ class StatementDetailWriter : WriterBase {
         for (index, column) in columns.enumerated() {
             if  column.id == .transDate {
                 write(worksheet: worksheet, row: totalRow, column: index, string: "Total", format: formatBold)
-            } else if [ColumnId.transCrAmount, .transDrAmount, .transNetAmount].contains(column.id) {
+            } else if column.total {
                 let formula = "=SUM(\(cell(dataStartRow, rowFixed: true, index, columnFixed: true)):\(cell(cell(max(dataStartRow, dataRow - 1), rowFixed: true, index, columnFixed: true))))"
                 write(worksheet: worksheet, row: totalRow, column: index, floatFormula: formula, format: formatZeroFloatBold)
             }
@@ -1199,7 +1217,7 @@ class WriterBase {
     }
     
     func protect(worksheet: UnsafeMutablePointer<lxw_worksheet>?) {
-        worksheet_protect(worksheet, nil, nil)
+        //worksheet_protect(worksheet, nil, nil)
     }
     
     func hideGridLines(worksheet: UnsafeMutablePointer<lxw_worksheet>?, display: Bool = true, print: Bool = true) {

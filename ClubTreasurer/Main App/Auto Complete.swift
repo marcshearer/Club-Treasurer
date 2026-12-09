@@ -13,6 +13,10 @@ struct AutoCompleteData : Hashable {
     var desc: String
 }
 
+final class AutoCompleteBridge {
+    var onSelect: ((String)->())?
+}
+
 class AutoComplete {
     
     static let detectKeys: Set<KeyEquivalent> = [.upArrow, .downArrow, .return]
@@ -40,15 +44,15 @@ struct AutoCompleteView<ID:Hashable> : View {
     var autoComplete: Namespace.ID
     var field: ID
     var selected: Binding<Int?>
+    var bridge: AutoCompleteBridge?
     var codeWidth: CGFloat
+    var width: CGFloat = 270
     var data: Binding<[AutoCompleteData]>
     var valid: Bool = false
     var hideList: Bool = false
     var hasDescription: Bool = true
-    var width: CGFloat = 270
     var cornerRadius: CGFloat = 0
     var rowHeight: CGFloat = 25
-    var selectAction: (String) -> ()
     
     var body: some View {
         HStack {
@@ -70,7 +74,7 @@ struct AutoCompleteView<ID:Hashable> : View {
                                                     .padding(0)
                                                 Spacer()
                                             }
-                                            .frame(width: codeWidth - 12)
+                                            .frame(width: codeWidth - 24)
                                             if hasDescription {
                                                 Text(element.desc)
                                                     .font(lookupFont)
@@ -82,7 +86,7 @@ struct AutoCompleteView<ID:Hashable> : View {
                                         }
                                         .contentShape(Rectangle())
                                         .onTapGesture {
-                                            selectAction(element.code)
+                                            bridge?.onSelect?(element.code)
                                         }
                                     }
                                     .frame(height: rowHeight)
@@ -104,12 +108,12 @@ struct AutoCompleteView<ID:Hashable> : View {
             Spacer().frame(width: cornerRadius)
         }
         .zIndex(1)
+        .frame(width: width, height: CGFloat(min(6, data.wrappedValue.count)) * rowHeight)
         .matchedGeometryEffect(
             id: field,
             in: autoComplete,
             properties: .position,
             anchor: .topTrailing,
             isSource: false)
-        .frame(width: width, height: CGFloat(min(6, data.wrappedValue.count)) * rowHeight)
     }
 }

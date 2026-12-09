@@ -74,7 +74,7 @@ struct StandardView <Content> : View where Content : View {
                         HStack {
                             Spacer()
                             let width = min(geometry.size.width - 40, 400)
-                            let height = min(geometry.size.height - 40, 250)
+                            let height = min(geometry.size.height - 40, MessageBox.shared.height ?? 250)
                             MessageBoxView(showIcon: width >= 400)
                                 .frame(width: width, height: height)
                                 .cornerRadius(20)

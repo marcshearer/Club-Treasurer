@@ -76,6 +76,7 @@
               "kind": "group",
               "name": "Reusable SwiftUI Components",
               "children": [
+                { "path": "Input Segmented.swift", "target-membership": [ "ClubTreasurer/compile-sources" ] },
                 { "path": "Banner.swift", "target-membership": [ "ClubTreasurer/compile-sources" ] },
                 { "path": "Double Column View.swift", "target-membership": [ "ClubTreasurer/compile-sources" ] },
                 { "path": "Input String.swift", "target-membership": [ "ClubTreasurer/compile-sources" ] },

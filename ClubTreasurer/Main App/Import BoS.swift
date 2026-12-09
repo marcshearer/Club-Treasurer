@@ -51,7 +51,7 @@ class ImportBankOfScotland {
                         let transactionDescription = fields[transactionDescriptionIndex]
                         let debitAmount = Float(fields[debitAmountIndex]) ?? 0
                         let creditAmount = Float(fields[creditAmountIndex]) ?? 0
-                        let balance = Float(fields[balanceIndex])
+                        let balance = Float(fields[balanceIndex]) ?? 0
                         
                         let amount = abs(debitAmount - creditAmount)
                         let drCr = (debitAmount > creditAmount ? DebitCreditType.debit : .credit)
@@ -64,7 +64,7 @@ class ImportBankOfScotland {
                             transType?.insert()
                         }
                         
-                        let statementLine = StatementLine(statement: statement, sequence: index, transType: transType, date: transactionDate, drCr: drCr, text: transactionDescription, amount: amount, payee: "", notes: "")
+                        let statementLine = StatementLine(statement: statement, sequence: index, transType: transType, date: transactionDate, drCr: drCr, text: transactionDescription, amount: amount, balance: balance, payee: "", notes: "")
                         
                         statementLines.append(statementLine)
                     }
@@ -73,6 +73,9 @@ class ImportBankOfScotland {
                 // Now insert new events
                 for statementLine in statementLines {
                     statementLine.insert()
+                }
+                if let message = statement.checkAccountValues() {
+                    MessageBox.shared.show(message, height: message.count > 200 ? 400 : nil)
                 }
             } else {
                 MessageBox.shared.show("Invalid CSV data - Mandatory columns not found")

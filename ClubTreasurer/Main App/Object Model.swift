@@ -25,7 +25,7 @@ public class Model {
     }
 }
 
-@objcMembers public class ViewModel: NSObject, ViewModelProtocol {
+@Observable public class ViewModel: NSObject, ViewModelProtocol {
     
     public var entity: Entity? = nil
     public var id: UUID { fatalError("Must be overridden") }
@@ -263,7 +263,7 @@ public class Model {
             }
         }
     }
-    
+
     override public func value(forKey key: String) -> Any? {
         switch key {
             default : fatalError("Unknown property '\(key)'")
@@ -274,10 +274,6 @@ public class Model {
         switch key {
         default : fatalError("Unknown property '\(key)'")
         }
-    }
-    
-    static public func == (lhs: ViewModel, rhs: ViewModel) -> Bool {
-        fatalError("Must be overridden")
     }
 
     override public var description: String {
@@ -296,7 +292,6 @@ public protocol ViewModelProtocol: Identifiable, CustomStringConvertible, Custom
     func setValue(_: Any?, forKey: String)
     static func loadData(createDefaultData: Bool)
     static func createDefaultData()
-    static func == (lhs: Self, rhs: Self) -> Bool
 }
 
 public protocol DataStoreProtocol: AnyObject {

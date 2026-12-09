@@ -6,4 +6,6 @@
 Name,Desc,Type,ViewModelEntity,Optional,Id,InitValue,InInit,Resequence,BeforeInsert,Lookup,EnumName,EnumValue1,EnumValue2,EnumValue3,EnumValue4
 bankAccountId,Bank Account ID,UUID,,,true,,false,,unique,True
 desc,Description,String,,,,,true,,unique
+openingBalance,Opening Balance,Float,,,,,optional,,
+currentBalance,Current Balance,Float,,,,,optional,,,,,,,,
 sequence,Sequence,Int,,,,Int(Int16.max),optional,true,

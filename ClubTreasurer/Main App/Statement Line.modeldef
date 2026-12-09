@@ -12,6 +12,7 @@ date,Date,Date,,true,,,optional,,nonBlank
 drCr,Debit / Credit,Int16Enum,,,,.debit,optional,,,,DebitCreditType,,
 text,Text,String,,,,,optional,,,,,,
 amount,Amount,Float,,,,,optional,,,,,,
+balance,Balance,Float,,,,,optional,,,,,,
 payee,Payee,String,,,,,optional,,,,,,
 notes,Notes,String,,,,,optional,,,,,,
 attachmentUrl,Attachment URL,String,,true,,,,,,,,,

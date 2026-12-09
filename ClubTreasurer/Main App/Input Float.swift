@@ -11,7 +11,7 @@ struct InputFloat : View {
     @Binding var field: Float
     var message: Binding<String>?
     var topSpace: CGFloat = 0
-    var leadingSpace: CGFloat = 0
+    var leadingSpace: CGFloat = 10
     var height: CGFloat = 30
     var width: CGFloat?
     var cornerRadius: CGFloat = 10
@@ -19,11 +19,13 @@ struct InputFloat : View {
     var maxCharacters: Int
     var inlineTitle: Bool = true
     var inlineTitleWidth: CGFloat = 180
+    var focus: FocusState<FocusField?>.Binding?
+    var focusValue: FocusField?
     var onChange: ((Float?)->())?
 
     var body : some View {
         #if os(macOS)
-        InputNumberMac(title: title, field: $field, message: message, topSpace: topSpace, leadingSpace: leadingSpace, height: height, width: width, cornerRadius: cornerRadius, places: places, negative: true, maxCharacters: maxCharacters, inlineTitle: inlineTitle, inlineTitleWidth: inlineTitleWidth, onChange: onChange)
+        InputNumberMac(title: title, field: $field, message: message, topSpace: topSpace, leadingSpace: leadingSpace, height: height, width: width, cornerRadius: cornerRadius, places: places, negative: true, maxCharacters: maxCharacters, inlineTitle: inlineTitle, inlineTitleWidth: inlineTitleWidth, focus: focus, focusValue: focusValue, onChange: onChange)
         #else
         InputFloatIOS(title: title, field: field, message: message, topSpace: topSpace, leadingSpace: leadingSpace, height: height, width: width, cornerRadius: cornerRadius, places: places, inlineTitle: inlineTitle, inlineTitleWidth: inlineTitleWidth, onChange: onChange)
         #endif
@@ -38,7 +40,7 @@ struct InputFloatIOS : View {
     @Binding var field: Float
     var message: Binding<String>?
     var topSpace: CGFloat = 0
-    var leadingSpace: CGFloat = 0
+    var leadingSpace: CGFloat = 10
     var height: CGFloat = 40
     var width: CGFloat?
     var cornerRadius: CGFloat = 10
