@@ -150,12 +150,10 @@ struct BorderlessTextField: NSViewRepresentable {
 
 class FocusableTextField: NSTextField {
     override func becomeFirstResponder() -> Bool {
-        print("Tab focused: \(self.stringValue)")
         let became = super.becomeFirstResponder()
         if became, isEditable, isEnabled {
             DispatchQueue.main.async { [weak self] in
                 guard let self, self.window?.firstResponder == self || self.currentEditor() != nil else { return }
-                // Forces AppKit to attach currentEditor() (NSTextView) immediately on Tab focus
                 if self.currentEditor() == nil {
                     self.selectText(nil)
                 }
