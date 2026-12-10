@@ -117,8 +117,8 @@
                 { "path": "Statement Line.modeldef", "target-membership": [ "ClubTreasurer/resources" ] },
                 { "path": "Line Allocation.modeldef", "target-membership": [ "ClubTreasurer/resources" ] },
                 { "path": "Expense Code.modeldef", "target-membership": [ "ClubTreasurer/resources" ] },
-                { "path": "Expense Section.modeldef", "target-membership": [ "ClubTreasurer/compile-sources" ] },
-                { "path": "Transaction Type.modeldef", "target-membership": [ "ClubTreasurer/compile-sources" ] },
+                { "path": "Expense Section.modeldef", "target-membership": [ "ClubTreasurer/resources" ] },
+                { "path": "Transaction Type.modeldef", "target-membership": [ "ClubTreasurer/resources" ] },
               ],
             }, {
               "kind": "group",
@@ -178,6 +178,9 @@
       "id": "000000000000000100000000",
       "product": "Products/ClubTreasurer.app",
       "product-type": "application",
+      "dependencies": [
+        { "kind": "package", "package": "ModelGenerator", "product-name": "ModelPlugin", "product-type": "build-tool-plugin" },
+      ],
       "build-phases": [
         "compile-sources",
         "frameworks",
