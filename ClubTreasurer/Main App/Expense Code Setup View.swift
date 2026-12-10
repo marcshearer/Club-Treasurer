@@ -12,7 +12,12 @@ enum FocusField : Hashable, Equatable {
     case desc
     case notes
     case amount
+    case export
     case other
+    
+    var string: String {
+        "\(self)".capitalized
+    }
 }
 
 struct ExpenseCodeSetupView: View {
@@ -21,16 +26,17 @@ struct ExpenseCodeSetupView: View {
     @State private var canUndo = false
     @State private var canRedo = false
     @FocusState var focus: FocusField?
+    @State var moveSelected: MoveOption?
 
     var body: some View {
         StandardView("ExpenseCode") {
             VStack(spacing: 0) {
                 Banner(title: $title, bottomSpace: false, back: true, backEnabled: { return selected.saveMessage == "" }, backAction: backAction, optionMode: .buttons, options: UndoManager.undoBannerOptions(canUndo: $canUndo, canRedo: $canRedo))
                 DoubleColumnView {
-                    ExpenseCodeSelectionView(selected: selected, changeSelected: changeSelection, removeSelected: removeSelection, addExpenseCode: addExpenseCode, focus: $focus)
+                    ExpenseCodeSelectionView(selected: selected, changeSelected: changeSelection, removeSelected: removeSelection, moveSelected: $moveSelected, addExpenseCode: addExpenseCode, focus: $focus)
                         .focusable(false)
                 } rightView: {
-                    ExpenseCodeDetailView(selected: selected, removeSelected: removeSelection, focus: $focus)
+                    ExpenseCodeDetailView(selected: selected, removeSelected: removeSelection, moveSelected: $moveSelected, focus: $focus)
                 }
             }
             .undoManager(canUndo: $canUndo, canRedo: $canRedo)
@@ -66,7 +72,7 @@ struct ExpenseCodeSetupView: View {
             selected.copy(from: MasterData.shared.expenseCodes.first!)
         } else {
             // If it is not used in a line allocation go ahead and delete it
-            let isUsed = MasterData.shared.lineAllocations.contains(where: {$0.expenseCode == removeExpenseCode})
+            let isUsed = MasterData.shared.lineAllocations.contains(where: {$0.expenseCode?.id == removeExpenseCode.id})
             if !isUsed {
                 MessageBox.shared.show("This will delete the expense code permanently. Are you sure you want to do this?", cancelText: "Cancel", okText: "Delete", okDestructive: true, okAction: {
                     if let expenseCode = ExpenseCode.expenseCode(id: removeExpenseCode.expenseCodeId) {
@@ -79,9 +85,7 @@ struct ExpenseCodeSetupView: View {
                 MessageBox.shared.show("As this expense code is used in line allocations it cannot be deleted. Instead it will be marked as retired. Are you sure you want to do this?", cancelText: "Cancel", okText: "Retire", okAction: {
                     selected.retired = true
                     save(expenseCode: selected)
-                    if let index = MasterData.shared.expenseCodes.firstIndex(where: {$0 == selected}) {
-                        ExpenseCode.moveSequence(expenseCodes: IndexSet(integer: index), to: MasterData.shared.expenseCodes.endIndex)
-                    }
+                    moveSelected = .toEnd
                 })
             }
         }
@@ -109,10 +113,10 @@ struct ExpenseCodeSelectionView : View {
     @Bindable var selected: ExpenseCode
     @State var changeSelected: (ExpenseCode)->()
     @State var removeSelected: (ExpenseCode)->()
+    @Binding var moveSelected: MoveOption?
     @State var addExpenseCode: ()->()
     @State var expenseCodes: [ExpenseCode] = []
     var focus: FocusState<FocusField?>.Binding
-    
     
     var body: some View {
         let disabled = selected.saveMessage != ""
@@ -121,7 +125,7 @@ struct ExpenseCodeSelectionView : View {
             HStack {
                 List {
                     ForEach(expenseCodes) { expenseCode in
-                        let thisSelected = (selected == expenseCode)
+                        let thisSelected = (selected.id == expenseCode.id)
                         let color = (thisSelected ? Palette.tile : Palette.background)
                         VStack {
                             Spacer().frame(height: 16)
@@ -148,9 +152,7 @@ struct ExpenseCodeSelectionView : View {
                         if let index = indexSet.first {
                             changeSelected(expenseCodes[index])
                         }
-                        expenseCodes.move(fromOffsets: indexSet, toOffset: toIndex)
-                        // Mirror in master data
-                        ExpenseCode.moveSequence(expenseCodes: indexSet, to: toIndex)
+                        moveExpenseCodes(from: indexSet, to: toIndex)
                     })
                 }
                 .focusable(false)
@@ -165,8 +167,35 @@ struct ExpenseCodeSelectionView : View {
             })
         }
         .background(Palette.background.background)
+        .onChange(of: moveSelected) { _, to in
+            if let to {
+                move(selected: to)
+                moveSelected = nil
+            }
+        }
         .onAppear {
             expenseCodes = MasterData.shared.expenseCodes.sorted(by: {$0.sequence < $1.sequence})
+        }
+    }
+    
+    func move(selected to: MoveOption) {
+        var toIndex: Int
+        switch to {
+        case .beforeRetired:
+            toIndex = expenseCodes.firstIndex(where: {$0.retired}) ?? expenseCodes.endIndex
+        case .toEnd:
+            toIndex = expenseCodes.map{$0.sequence}.max() ?? 1
+        }
+        if let fromIndex = expenseCodes.firstIndex(where: {$0.id == selected.id}) {
+            moveExpenseCodes(from: IndexSet(integer: fromIndex), to: toIndex)
+        }
+    }
+        
+    func moveExpenseCodes(from: IndexSet, to: Int) {
+        expenseCodes.move(fromOffsets: from, toOffset: to)
+        ExpenseCode.updateSequenceOrder(expenseCodes: expenseCodes)
+        if let updatedSelected = expenseCodes.first(where: {$0.id == selected.id}) {
+            selected.sequence = updatedSelected.sequence
         }
     }
 }
@@ -176,6 +205,7 @@ struct ExpenseCodeDetailView : View {
     @Namespace private var namespace
     @Bindable var selected: ExpenseCode
     @State var removeSelected: (ExpenseCode)->()
+    @Binding var moveSelected: MoveOption?
     @State private var showSearchValues = false
     var focus: FocusState<FocusField?>.Binding
     
@@ -192,12 +222,15 @@ struct ExpenseCodeDetailView : View {
                                 
                                 Spacer().frame(height: 20)
                                 
-                                Input(title: "Description", field: $selected.desc, height: 35, inlineTitle: true, inlineTitleWidth: 120, cornerRadius: 10, focus: focus)
+                                Input(title: "Description", field: $selected.desc, height: 35, inlineTitle: true, inlineTitleWidth: 120, cornerRadius: 10, focus: focus, focusValue: .desc)
+                                
+                                Spacer().frame(height: 30)
+                                
+                                InputInt(title: "Export code", field: $selected.export, height: 35, width: 150, maxCharacters: 6, inlineTitle: true, inlineTitleWidth: 120)
                                 
                                 Spacer().frame(height: 20)
                                 
-                                ExpenseSectionView(expenseSection: $selected.expenseSection, showSearchValues: $showSearchValues, width: 300, height: 35, inlineTitleWidth: 120, namespace: namespace)
-                                    .id(selected.expenseSection)
+                                ExpenseSectionView(expenseSection: $selected.expenseSection, showSearchValues: $showSearchValues, width: 300, height: 35, inlineTitleWidth: 112, namespace: namespace)
                                 
                                 if selected.managedObject == nil && selected.saveMessage != "" {
                                     
@@ -249,10 +282,7 @@ struct ExpenseCodeDetailView : View {
                                     Button {
                                         // Remove retired flag and resequence above all other retired expenseCodes
                                         selected.retired = false
-                                        if let index = MasterData.shared.expenseCodes.firstIndex(where: {$0 == selected}) {
-                                            let toIndex = MasterData.shared.expenseCodes.firstIndex(where: {$0.retired}) ?? MasterData.shared.expenseCodes.endIndex
-                                            ExpenseCode.moveSequence(expenseCodes: IndexSet(integer: index), to: toIndex)
-                                        }
+                                        moveSelected = .beforeRetired
                                     } label: {
                                         VStack {
                                             Spacer().frame(height: 6)
@@ -324,7 +354,6 @@ struct ExpenseSectionView : View {
             }
         }
         .frame(width: width + inlineTitleWidth + 14)
-        .id(expenseSection)
     }
 }
 
@@ -368,7 +397,6 @@ struct ExpenseSectionResultsView : View {
                                     .frame(height: 25)
                                     .background(color.background)
                                     .foregroundColor(color.text)
-                                    .id(expenseSection.id)
                                     
                                 }
                             }

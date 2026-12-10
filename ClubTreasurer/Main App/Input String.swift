@@ -36,6 +36,7 @@ struct Input : View {
     var focus: FocusState<FocusField?>.Binding?
     var focusValue: FocusField?
     var useTextEditor: Bool = false
+    var debugLayout: Bool = false
     var pickerAction: (()->())?
     var pickerDisabled: (()->(Bool))?
     var onKeyPress: ((KeyPress)->(KeyPress.Result, String?))?
@@ -49,7 +50,7 @@ struct Input : View {
         VStack(alignment: .leading, spacing: 0) {
             if title != nil && !inlineTitle {
                 InputTitle(title: title, message: message, messageOffset: messageOffset, topSpace: topSpace, isEnabled: isEnabled)
-                    .frame(width: width + (inlineTitle ? inlineTitleWidth : 0) + leadingSpace + 67)
+                    .frame(width: width + (inlineTitle ? inlineTitleWidth : 0) + leadingSpace)
                 Spacer().frame(height: 8)
             } else {
                 Spacer().frame(height: topSpace)
@@ -62,24 +63,26 @@ struct Input : View {
                         .foregroundColor(Palette.input.strongText)
                 }
                 .if(debugInputColors) { view in view.background(.cyan)}
-                .frame(minWidth: ((minWidth ?? width) + leadingSpace + (inlineTitle ? inlineTitleWidth : 0)) - cornerRadius + 5, maxWidth: (width + leadingSpace + (inlineTitle ? inlineTitleWidth : 0)) - cornerRadius + 5)
+                .frame(minWidth: ((minWidth ?? width) + leadingSpace + (inlineTitle ? inlineTitleWidth : 0)) - cornerRadius + 5, maxWidth: (width + leadingSpace + (inlineTitle ? inlineTitleWidth : 0)) - cornerRadius)
                 .frame(height: 14)
             }
             
             HStack(spacing: 0) {
-                Spacer().frame(width: leadingSpace)
+                Spacer().frame(width: leadingSpace).fixedSize().layoutPriority(2)
                     .if(debugInputColors) { view in view.background(.black)}
+                    .debugLayout("Leading space", debugLayout)
                 if title != nil && inlineTitle {
                     HStack(spacing: 0) {
                         Text(title!)
                             .font(inputFont)
                         Spacer()
                     }
-                    .frame(width: inlineTitleWidth)
+                    .frame(width: inlineTitleWidth).fixedSize().layoutPriority(1)
                     .if(debugInputColors) { view in view.background(.yellow)}
+                    .debugLayout("Leading title", debugLayout)
                 }
                 ZStack(alignment: .leading){
-                    HStack {
+                    HStack(spacing: 0) {
                         Rectangle()
                             .foregroundColor(Palette.input.background)
                             .cornerRadius(cornerRadius)
@@ -91,9 +94,9 @@ struct Input : View {
                     }
                     if inlineTitle || title == nil {
                         if let desc = desc?.wrappedValue {
-                            HStack {
+                            HStack(spacing: 0) {
                                 Spacer().frame(width: descOffset)
-                                HStack {
+                                HStack(spacing: 0) {
                                     Text(desc)
                                         .font(lookupFont)
                                         .foregroundColor(Palette.input.themeText)
@@ -106,7 +109,7 @@ struct Input : View {
                         }
                     }
                     if let pickerAction = pickerAction, isEnabled {
-                        HStack {
+                        HStack(spacing: 0) {
                             Spacer()
                             pickerButton(width: pickerWidth, height: height, pickerAction: pickerAction)
                                 .frame(width: pickerWidth, height: height)
@@ -117,8 +120,8 @@ struct Input : View {
                         }
                     }
                     if field.isEmpty && placeHolder != "" && (pickerAction == nil || !isReadOnly || !isEnabled) {
-                        VStack {
-                            HStack {
+                        VStack(alignment: .leading, spacing: 0) {
+                            HStack(spacing: 0) {
                                 Spacer().frame(width: 10)
                                 LeadingClickableText(placeHolder)
                                     .font(inputFont)
@@ -126,9 +129,9 @@ struct Input : View {
                             }
                         }
                     }
-                    HStack {
+                    HStack(spacing: 0) {
                         if secure {
-                            VStack {
+                            VStack(alignment: .leading, spacing: 0) {
                                 Spacer().frame(height: (MyApp.target == .macOS ? 2 :10))
                                 SecureField("", text: $field)
                                     .font(inputFont)
@@ -164,7 +167,7 @@ struct Input : View {
                                 Spacer()
                             }
                         } else if useTextEditor {
-                            VStack {
+                            VStack(alignment: .leading, spacing: 0) {
                                 if isEnabled && !isReadOnly {
                                     TextEditor(text: $field)
                                         .padding(.horizontal, padding)
@@ -207,9 +210,9 @@ struct Input : View {
                                     }
                                     .if(debugInputColors) { view in view.background(.red)}
                                 } else {
-                                    VStack {
+                                    VStack(alignment: .leading, spacing: 0) {
                                         Spacer()
-                                        HStack {
+                                        HStack(spacing: 0) {
                                             Spacer().frame(width: 10)
                                             Text(field)
                                                 .foregroundColor(Palette.input.faintText)
@@ -271,13 +274,14 @@ struct Input : View {
                                     }
                                 }
                                 .frame(minWidth: descOffset == 0 ? (minWidth ?? width) - pickerWidth : descOffset, maxWidth: descOffset == 0 ? width - pickerWidth : descOffset)
+                                .debugLayout("TextField", debugLayout)
                                 .if(debugInputColors) { view in view.background(.red)}
-                            Spacer()
+                            Spacer(minLength: 1)
                         }
                     }
                     if field.isEmpty && placeHolder != "" && pickerAction != nil && isReadOnly && isEnabled {
-                        VStack {
-                            HStack {
+                        VStack(alignment: .leading, spacing: 0) {
+                            HStack(spacing: 0) {
                                 Spacer().frame(width: 10)
                                 LeadingClickableText(placeHolder)
                                     .font(inputFont)
@@ -291,24 +295,22 @@ struct Input : View {
                     }
                 }
                 .frame(minWidth: (minWidth ?? width), maxWidth: width)
-                Spacer()
+                Spacer(minLength: 1)
             }
-            .frame(minWidth: ((minWidth ?? width) + leadingSpace + (inlineTitle ? inlineTitleWidth : 0) + 10), maxWidth: (width + leadingSpace + (inlineTitle ? inlineTitleWidth : 0) + 10))
-            .font(inputFont)
         }
+        .frame(minWidth: ((minWidth ?? width) + leadingSpace + (inlineTitle ? inlineTitleWidth : 0)), maxWidth: (width + leadingSpace + (inlineTitle ? inlineTitleWidth : 0))).layoutPriority(1)
+        .font(inputFont)
         .frame(height: height + topSpace + (title == nil || inlineTitle ? 0 : 20) + (inlineTitle && message != nil ? 14 : 0))
-        .onAppear {
-            desc?.wrappedValue = "Invalid Expense Code"
-        }
+        .debugLayout("Input", debugLayout)
     }
     
     func pickerButton(width: CGFloat, height: CGFloat, pickerAction: @escaping ()->()) -> some View {
-        VStack {
+        VStack(alignment: .leading, spacing: 0) {
             let spacing: CGFloat = 2.0
             Spacer().frame(height: spacing * 2)
-            HStack {
+            HStack(spacing: 0) {
                 Spacer().frame(width: spacing)
-                HStack {
+                HStack(spacing: 0) {
                     Spacer()
                     Image(systemName: "chevron.up.chevron.down")
                         .frame(width: width - (2 * spacing), height: height - (2 * spacing))

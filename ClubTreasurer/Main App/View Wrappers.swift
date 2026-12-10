@@ -189,17 +189,21 @@ struct Leading<Content>: View where Content: View {
     
     var body: some View {
         HStack(spacing: 0) {
-            Spacer().frame(width: padding)
+            if padding != 0 {
+                Spacer().frame(width: padding)
+            }
             content()
             Spacer()
-            Spacer().frame(width: padding)
+            if padding != 0 {
+                Spacer().frame(width: padding)
+            }
         }
         .contentShape(Rectangle())
         .if(width != nil) { view in
-            view.frame(width: width!)
+            view.frame(width: width!).fixedSize()
         }
         .if(height != nil) { view in
-            view.frame(height: height!)
+            view.frame(height: height!).fixedSize()
         }
     }
 }

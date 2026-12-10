@@ -63,6 +63,8 @@ public class Model {
     @objc dynamic public func saveMessage(name: String) -> String {
         fatalError("Must be overridden")
     }
+    
+    let loadKeys: [(String,SortDirection)] = []
         
     var changed: Bool {
         get {

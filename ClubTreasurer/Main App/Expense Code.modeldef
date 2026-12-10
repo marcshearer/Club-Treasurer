@@ -2,6 +2,8 @@
 #@ Name:          ExpenseCode,,,,,,,,
 #@ Description:  Expense Code,,,,,,,,
 #@ LoadSequence: 1,,,,,,,,
+#@ SortKey:       sequence,,,,,,,,
+#@ SortDir:         ascending,,,,,,,,
 ,,,,,,,,
 Name,Desc,Type,ViewModelEntity,Optional,Id,InitValue,InInit,Resequence,BeforeInsert,Lookup,EnumName,EnumValue1,EnumValue2,EnumValue3,EnumValue4
 expenseCodeId,Expense Code ID,UUID,,,true,,,,unique,true

@@ -63,8 +63,16 @@ class ImportBankOfScotland {
                             transType = TransType(code: transactionType, desc: "\(transactionType) code")
                             transType?.insert()
                         }
+                        var payee = ""
+                        if transType?.code.uppercased() == "FPO" || transType?.code.uppercased() == "FPI" {
+                            // Extract Payee from characters before the 14-digit number
+                            let pattern = /\s\d{14}/
+                            if let match = transactionDescription.firstMatch(of: pattern) {
+                                payee = String(transactionDescription[..<match.range.lowerBound]).trim().capitalized
+                            }
+                        }
                         
-                        let statementLine = StatementLine(statement: statement, sequence: index, transType: transType, date: transactionDate, drCr: drCr, text: transactionDescription, amount: amount, balance: balance, payee: "", notes: "")
+                        let statementLine = StatementLine(statement: statement, sequence: index, transType: transType, date: transactionDate, drCr: drCr, text: transactionDescription, amount: amount, balance: balance, payee: payee, notes: "")
                         
                         statementLines.append(statementLine)
                     }

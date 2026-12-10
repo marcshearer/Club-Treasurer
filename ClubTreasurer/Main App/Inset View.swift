@@ -27,8 +27,8 @@ struct InsetView <Content>: View where Content: View {
         VStack(spacing: 0) {
             Spacer().frame(height: 10)
             if let title = title {
-                VStack(spacing: 0) {
-                    HStack {
+                VStack(alignment: .leading, spacing: 0) {
+                    HStack(spacing: 0) {
                         Spacer().frame(width: 20)
                         Text(title.uppercased()).foregroundColor(Palette.alternate.faintText)
                         Spacer()
@@ -36,13 +36,13 @@ struct InsetView <Content>: View where Content: View {
                     Spacer().frame(height: 4)
                 }
             }
-            HStack {
+            HStack(spacing: 0) {
                 Spacer().frame(width: 10)
-                VStack(spacing: 0) {
-                    HStack {
-                        Spacer().frame(width: 5)
+                VStack(alignment: .leading, spacing: 0) {
+                    HStack(spacing: 0) {
+                        Spacer().frame(width: 5, height: 10)
                         content
-                        Spacer().frame(width: 5)
+                        Spacer().frame(width: 5, height: 10)
                     }
                 }
                 .padding(.top, topPadding ?? padding)

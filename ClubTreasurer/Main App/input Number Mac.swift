@@ -47,7 +47,7 @@ struct InputNumberMac : View {
             if refresh { EmptyView() }
             
             if title != nil && !inlineTitle {
-                HStack {
+                HStack(spacing: 0) {
                     InputTitle(title: title, message: message, topSpace: topSpace, width: (width == nil ? nil : width! + leadingSpace + 16))
                 }
                 Spacer().frame(height: 8)
@@ -56,11 +56,11 @@ struct InputNumberMac : View {
             }
             HStack(spacing: 0) {
                 Spacer().frame(width: leadingSpace)
-                    .if(debugInputColors) { view in view.background(.pink)}
+                    .if(debugInputColors) { view in view.background(.black)}
                 if title != nil && inlineTitle {
                     VStack(spacing: 0) {
                         Spacer()
-                        HStack {
+                        HStack(spacing: 0) {
                             if let title = title {
                                 Text(title)
                             }
@@ -72,8 +72,7 @@ struct InputNumberMac : View {
                     .if(debugInputColors) { view in view.background(.yellow)}
                 }
 
-                Spacer().frame(width: 8)
-                HStack {
+                HStack(spacing: 0) {
                     UndoWrapper(text) { text in
                         TextField("", text: text)
                             .padding(.horizontal, 12)
@@ -130,7 +129,7 @@ struct InputNumberMac : View {
                 .background(debugInputColors ? .gray :  Palette.input.background)
                 .cornerRadius(cornerRadius)
     
-                Spacer()
+                Spacer(minLength: 0)
             }
             .font(inputFont)
             .onAppear {
@@ -139,7 +138,7 @@ struct InputNumberMac : View {
         }
         .frame(height: self.height + ((self.inlineTitle ? 0 : self.topSpace) + (title == nil || inlineTitle ? 0 : 30)))
         .if(width != nil) { (view) in
-            view.frame(width: width! + leadingSpace + (inlineTitle && title != nil ? inlineTitleWidth : 0) + 60)
+            view.frame(width: width! + leadingSpace + (inlineTitle && title != nil ? inlineTitleWidth : 0))
         }
         .focusEffectDisabled()
         .if(debugInputColors) { view in view.background(.green)}

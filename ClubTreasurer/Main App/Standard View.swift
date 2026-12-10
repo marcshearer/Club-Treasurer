@@ -84,14 +84,14 @@ struct StandardView <Content> : View where Content : View {
                     }
                 }
                 if let debugLines = debugLines, let debugLineSpacing = debugLineSpacing {
-                    HStack {
+                    HStack(spacing: 0) {
                         ForEach(0..<debugLines, id: \.self) { _ in
-                            HStack {
-                                Spacer().frame(width: debugLineSpacing)
+                            HStack(spacing: 0) {
+                                Spacer()
                                 Rectangle()
                                     .fill(Color.black).opacity(0.1)
                                     .frame(width: 1)
-                            }
+                            }.frame(width: debugLineSpacing)
                         }
                         Spacer()
                     }

@@ -60,12 +60,13 @@ extension ExpenseCode {
         ExpenseCode(code: "Advert", desc: "Advertising", expenseSection: advert, export: 60000, sequence: 14).insert()
         ExpenseCode(code: "Comm", desc: "Commissions & Fees", expenseSection: fees, export: 63500, sequence: 15).insert()
         ExpenseCode(code: "Ins", desc: "Insurance", expenseSection: other, export: 67000, sequence: 16).insert()
-        ExpenseCode(code: "Lic", desc: "Licenses", expenseSection: fees, export: 69000, sequence: 17).insert()
-        ExpenseCode(code: "Off Exp", desc: "Office expense", expenseSection: admin, export: 71000, sequence: 18).insert()
-        ExpenseCode(code: "Print", desc: "Printing offsite", expenseSection: advert, export: 73100, sequence: 19).insert()
-        ExpenseCode(code: "Postage", desc: "Postage", expenseSection: advert, export: 73500, sequence: 20).insert()
-        ExpenseCode(code: "Rent", desc: "Rent or lease", expenseSection: other, export: 74000, sequence: 21).insert()
-        ExpenseCode(code: "Utils", desc: "Utilities", expenseSection: other, export: 77000, sequence: 22).insert()
+        ExpenseCode(code: "Legal", desc: "Legal & Prof", expenseSection: fees, export: 68500, sequence: 17).insert()
+        ExpenseCode(code: "Lic", desc: "Licenses", expenseSection: fees, export: 69000, sequence: 18).insert()
+        ExpenseCode(code: "Off Exp", desc: "Office expense", expenseSection: admin, export: 71000, sequence: 19).insert()
+        ExpenseCode(code: "Print", desc: "Printing offsite", expenseSection: advert, export: 73100, sequence: 20).insert()
+        ExpenseCode(code: "Postage", desc: "Postage", expenseSection: advert, export: 73500, sequence: 21).insert()
+        ExpenseCode(code: "Rent", desc: "Rent or lease", expenseSection: other, export: 74000, sequence: 22).insert()
+        ExpenseCode(code: "Utils", desc: "Utilities", expenseSection: other, export: 77000, sequence: 23).insert()
     }
 }
 

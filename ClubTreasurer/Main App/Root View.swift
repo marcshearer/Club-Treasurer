@@ -87,7 +87,8 @@ struct RootView : View {
                 destinationIndex = MasterData.shared.bankAccounts.endIndex
             }
             if let sourceIndex = MasterData.shared.bankAccounts.firstIndex(where: {$0.id == sourceId}) {
-                BankAccount.moveSequence(bankAccounts: IndexSet(integer: sourceIndex), to: destinationIndex)
+                MasterData.shared.bankAccounts.move(fromOffsets: IndexSet(integer: sourceIndex), toOffset: destinationIndex)
+                BankAccount.updateSequenceOrder(bankAccounts: MasterData.shared.bankAccounts)
             }
         }
     }

@@ -86,7 +86,6 @@ struct Banner: View {
                             if MyApp.format != .phone || isLandscape || (optionMode != .buttons && optionMode != .both) {
                                 Spacer().frame(width: 12)
                                 titleText
-                                    .id(title)
                                 .onTapGesture {
                                     backPressed()
                                 }
@@ -194,6 +193,11 @@ struct Banner: View {
                 }
             }
         }
+        .onEscapeKey {
+            if escapeToDismiss {
+                backPressed()
+            }
+        }
     }
 }
 
@@ -283,5 +287,54 @@ struct Banner_Buttons : View {
                 }
             }
         }
+    }
+}
+
+struct EscapeKeyModifier: ViewModifier {
+    let action: () -> Void
+    @State private var monitor: Any?
+    @State private var hostWindow: NSWindow?
+
+    func body(content: Content) -> some View {
+        content
+            // Captures the exact NSWindow this popup lives in
+            .background(WindowAccessor { window in
+                self.hostWindow = window
+            })
+            .onAppear {
+                monitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
+                    // 53 = Escape key; also verify this popup's window is the active frontmost keyWindow
+                    if event.keyCode == 53,
+                       let hostWindow,
+                       NSApp.keyWindow === hostWindow {
+                        action()
+                        return nil // Consumes Esc so macOS does NOT auto-dismiss
+                    }
+                    return event
+                }
+            }
+            .onDisappear {
+                if let monitor {
+                    NSEvent.removeMonitor(monitor)
+                    self.monitor = nil
+                }
+            }
+    }
+}
+
+// Helper to grab the underlying NSWindow of the popup
+private struct WindowAccessor: NSViewRepresentable {
+    var onResolve: (NSWindow?) -> Void
+    func makeNSView(context: Context) -> NSView {
+        let view = NSView()
+        DispatchQueue.main.async { onResolve(view.window) }
+        return view
+    }
+    func updateNSView(_ nsView: NSView, context: Context) {}
+}
+
+extension View {
+    func onEscapeKey(perform action: @escaping () -> Void) -> some View {
+        modifier(EscapeKeyModifier(action: action))
     }
 }

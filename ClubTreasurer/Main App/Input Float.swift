@@ -68,17 +68,17 @@ struct InputFloatIOS : View {
             if refresh { EmptyView() }
             
             if title != nil && !inlineTitle {
-                HStack {
+                HStack(spacing: 0) {
                     InputTitle(title: title, message: message, topSpace: topSpace, width: (width == nil ? nil : width! + leadingSpace + 16))
                 }
                 Spacer().frame(height: 8)
             } else {
                 Spacer().frame(height: topSpace)
             }
-            HStack {
+            HStack(spacing: 0) {
                 Spacer().frame(width: leadingSpace)
                 if title != nil && inlineTitle {
-                    HStack {
+                    HStack(spacing: 0) {
                         Spacer().frame(width: 2)
                         Text(title!)
                         Spacer()
@@ -86,7 +86,7 @@ struct InputFloatIOS : View {
                     .frame(width: inlineTitleWidth)
                 }
 
-                HStack {
+                HStack(spacing: 0) {
                     Spacer().frame(width: 8)
                     
                     UndoWrapper(text) { text in

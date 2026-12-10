@@ -14,16 +14,17 @@ struct TransTypeSetupView: View {
     @State private var canUndo = false
     @State private var canRedo = false
     @FocusState var focus: FocusField?
+    @State var moveSelected: MoveOption?
 
     var body: some View {
         StandardView("TransType") {
             VStack(spacing: 0) {
                 Banner(title: $title, bottomSpace: false, back: true, backEnabled: { return selected.saveMessage == "" }, backAction: backAction, optionMode: .buttons, options: UndoManager.undoBannerOptions(canUndo: $canUndo, canRedo: $canRedo))
                 DoubleColumnView {
-                    TransTypeSelectionView(selected: selected, changeSelected: changeSelection, removeSelected: removeSelection, addTransType: addTransType, focus: $focus)
+                    TransTypeSelectionView(selected: selected, changeSelected: changeSelection, removeSelected: removeSelection, moveSelected: $moveSelected, addTransType: addTransType, focus: $focus)
                         .focusable(false)
                 } rightView: {
-                    TransTypeDetailView(selected: selected, removeSelected: removeSelection, focus: $focus)
+                    TransTypeDetailView(selected: selected, removeSelected: removeSelection, moveSelected: $moveSelected, focus: $focus)
                 }
             }
             .undoManager(canUndo: $canUndo, canRedo: $canRedo)
@@ -59,7 +60,7 @@ struct TransTypeSetupView: View {
             selected.copy(from: TransType.masterData.first!)
         } else {
             // If it is not used in a line allocation go ahead and delete it
-            let isUsed = MasterData.shared.statementLines.contains(where: {$0.transType == removeTransType})
+            let isUsed = MasterData.shared.statementLines.contains(where: {$0.transType?.id == removeTransType.id})
             if !isUsed {
                 MessageBox.shared.show("This will delete the transaction type permanently. Are you sure you want to do this?", cancelText: "Cancel", okText: "Delete", okDestructive: true, okAction: {
                     if let transType = TransType.transType(id: removeTransType.transTypeId) {
@@ -72,9 +73,7 @@ struct TransTypeSetupView: View {
                 MessageBox.shared.show("As this transaction type is used in statement lines it cannot be deleted. Instead it will be marked as retired. Are you sure you want to do this?", cancelText: "Cancel", okText: "Retire", okAction: {
                     selected.retired = true
                     save(transType: selected)
-                    if let index = TransType.masterData.firstIndex(where: {$0 == selected}) {
-                        TransType.moveSequence(transTypes: IndexSet(integer: index), to: TransType.masterData.endIndex)
-                    }
+                    moveSelected = .toEnd
                 })
             }
         }
@@ -102,7 +101,9 @@ struct TransTypeSelectionView : View {
     @Bindable var selected: TransType
     @State var changeSelected: (TransType)->()
     @State var removeSelected: (TransType)->()
+    @Binding var moveSelected: MoveOption?
     @State var addTransType: ()->()
+    @State var transTypes: [TransType] = []
     var focus: FocusState<FocusField?>.Binding
     
 
@@ -112,9 +113,9 @@ struct TransTypeSelectionView : View {
         VStack(spacing: 0) {
             HStack {
                 List {
-                    ForEach(TransType.masterData.sorted(by: {$0.sequence < $1.sequence}), id: \.id) { transType in
+                    ForEach(transTypes) { transType in
                         
-                        let thisSelected = (selected == transType)
+                        let thisSelected = (selected.id == transType.id)
                         let color = (thisSelected ? Palette.tile : Palette.background)
                         VStack {
                             Spacer().frame(height: 16)
@@ -138,8 +139,10 @@ struct TransTypeSelectionView : View {
                         }
                     }
                     .onMove { (indexSet, toIndex) in
-                        TransType.moveSequence(transTypes: indexSet, to: toIndex)
-                        selected.sequence = TransType.transType(id: selected.transTypeId)?.sequence ?? selected.sequence
+                        if let index = indexSet.first {
+                            changeSelected(transTypes[index])
+                        }
+                        moveTransTypes(from: indexSet, to: toIndex)
                     }
                 }
                 .listStyle(.inset)
@@ -151,6 +154,36 @@ struct TransTypeSelectionView : View {
             ToolbarView(canAdd: {selected.saveMessage == ""}, canRemove: {selected.isNew || TransType.masterData.count > 1}, addAction: addTransType, removeAction: { removeSelected(selected)})
         }
         .background(Palette.background.background)
+        .onAppear {
+            transTypes = TransType.masterData.sorted(by: {$0.sequence < $1.sequence})
+        }
+        .onChange(of: moveSelected) { _, to in
+            if let to {
+                move(selected: to)
+                moveSelected = nil
+            }
+        }
+    }
+    
+    func move(selected to: MoveOption) {
+        var toIndex: Int
+        switch to {
+        case .beforeRetired:
+            toIndex = transTypes.firstIndex(where: {$0.retired}) ?? transTypes.endIndex
+        case .toEnd:
+            toIndex = transTypes.map{$0.sequence}.max() ?? 1
+        }
+        if let fromIndex = transTypes.firstIndex(where: {$0.id == selected.id}) {
+            moveTransTypes(from: IndexSet(integer: fromIndex), to: toIndex)
+        }
+    }
+        
+    func moveTransTypes(from: IndexSet, to: Int) {
+        transTypes.move(fromOffsets: from, toOffset: to)
+        TransType.updateSequenceOrder(transTypes: transTypes)
+        if let updatedSelected = transTypes.first(where: {$0.id == selected.id}) {
+            selected.sequence = updatedSelected.sequence
+        }
     }
 }
 
@@ -158,6 +191,7 @@ struct TransTypeSelectionView : View {
 struct TransTypeDetailView : View {
     @Bindable var selected: TransType
     @State var removeSelected: (TransType)->()
+    @Binding var moveSelected: MoveOption?
     var focus: FocusState<FocusField?>.Binding
     
     var body: some View {
@@ -224,10 +258,7 @@ struct TransTypeDetailView : View {
                                 Button {
                                     // Remove retired flag and resequence above all other retired transTypes
                                     selected.retired = false
-                                    if let index = TransType.masterData.firstIndex(where: {$0 == selected}) {
-                                        let toIndex = TransType.masterData.firstIndex(where: {$0.retired}) ?? TransType.masterData.endIndex
-                                        TransType.moveSequence(transTypes: IndexSet(integer: index), to: toIndex)
-                                    }
+                                    moveSelected = .beforeRetired
                                 } label: {
                                     VStack {
                                         Spacer().frame(height: 6)

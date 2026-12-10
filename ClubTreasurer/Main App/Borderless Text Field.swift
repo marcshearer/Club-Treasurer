@@ -15,7 +15,7 @@ struct BorderlessTextField: NSViewRepresentable {
     var alignment: NSTextAlignment = .left
 
     func makeNSView(context: Context) -> NSTextField {
-        let textField = NSTextField()
+        let textField = FocusableTextField()
         textField.isBordered = false
         textField.drawsBackground = false
         textField.focusRingType = .none
@@ -25,6 +25,10 @@ struct BorderlessTextField: NSViewRepresentable {
         textField.alignment = alignment
         textField.cell?.sendsActionOnEndEditing = true
         textField.delegate = context.coordinator
+        textField.usesSingleLineMode = true
+        textField.lineBreakMode = .byClipping
+        textField.cell?.isScrollable = true
+        textField.cell?.wraps = false
         context.coordinator.attachSelectionObserver(to: textField)
         return textField
     }
@@ -33,6 +37,22 @@ struct BorderlessTextField: NSViewRepresentable {
         // Keep coordinator's parent reference up to date on every SwiftUI render
         context.coordinator.parent = self
 
+        let wasEnabled = nsView.isEnabled
+        let nowEnabled = context.environment.isEnabled
+        
+        nsView.isEnabled = nowEnabled
+        nsView.isEditable = nowEnabled
+        nsView.isSelectable = nowEnabled
+        
+        // If re-enabled while/before tabbing in, ensure AppKit's field editor restarts its cursor blink timer
+        if !wasEnabled && nowEnabled {
+            DispatchQueue.main.async {
+                if let editor = nsView.currentEditor() as? NSTextView {
+                    editor.updateInsertionPointStateAndRestartTimer(true)
+                }
+            }
+        }
+        
         if nsView.stringValue != text {
             nsView.stringValue = text
         }
@@ -94,6 +114,14 @@ struct BorderlessTextField: NSViewRepresentable {
                 self.syncSelectionFromEditor(editor)
             }
         }
+        
+        func controlTextDidBeginEditing(_ obj: Notification) {
+            guard let textField = obj.object as? NSTextField,
+                  let editor = textField.currentEditor() as? NSTextView else { return }
+            DispatchQueue.main.async {
+                editor.updateInsertionPointStateAndRestartTimer(true)
+            }
+        }
 
         func controlTextDidChange(_ obj: Notification) {
             guard let textField = obj.object as? NSTextField else { return }
@@ -114,8 +142,30 @@ struct BorderlessTextField: NSViewRepresentable {
             isUpdatingSelection = true
             Task { @MainActor in
                 selectionBinding.wrappedValue = TextSelection(range: end..<end)
+                isUpdatingSelection = false
             }
-            isUpdatingSelection = false
         }
+    }
+}
+
+class FocusableTextField: NSTextField {
+    override func becomeFirstResponder() -> Bool {
+        print("Tab focused: \(self.stringValue)")
+        let became = super.becomeFirstResponder()
+        if became, isEditable, isEnabled {
+            DispatchQueue.main.async { [weak self] in
+                guard let self, self.window?.firstResponder == self || self.currentEditor() != nil else { return }
+                // Forces AppKit to attach currentEditor() (NSTextView) immediately on Tab focus
+                if self.currentEditor() == nil {
+                    self.selectText(nil)
+                }
+                if let editor = self.currentEditor() as? NSTextView {
+                    editor.textContainerInset = NSSize(width: 2, height: 0)
+                    editor.insertionPointColor = self.textColor ?? .labelColor
+                    editor.updateInsertionPointStateAndRestartTimer(true)
+                }
+            }
+        }
+        return became
     }
 }

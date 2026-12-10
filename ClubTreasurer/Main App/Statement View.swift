@@ -60,7 +60,7 @@ struct StatementView: View {
                     Banner(title: title, backAction: backAction, leftTitle: true, optionMode: .buttons, options: bannerOptions)
                     
                     InsetView(title: "Details", color: Palette.alternate) {
-                        VStack(spacing: 0) {
+                        VStack(alignment: .leading, spacing: 0) {
                             Leading {
                                 Input(title: "Description", field: $statement.desc, message: $message, topSpace: 0, width: 400, minWidth: 200, inlineTitle: true, inlineTitleWidth: 120, cornerRadius: 10, focus: $focus, focusValue: FocusField.desc)
                                     .onChange(of: statement.desc, initial: true) { _, newValue in
@@ -76,7 +76,6 @@ struct StatementView: View {
                                             datePickerPresented.toggle()
                                         } label: {
                                             Display(title: "Statement Date", field: statement.statementDate.toString(format: "d MMMM yyyy"), width: 150, cornerRadius: 10, inlineTitle: true, inlineTitleWidth: 120)
-                                                .id(statement.statementDate)
                                                 .popover(isPresented: $datePickerPresented, attachmentAnchor: .rect(.bounds), arrowEdge: .bottom) {
                                                     DatePicker("", selection: $statement.statementDate, in: ...Date(), displayedComponents: .date)
                                                         .focusEffectDisabled()
@@ -104,7 +103,7 @@ struct StatementView: View {
                             VStack(alignment: .leading, spacing: 0) {
                                 Spacer().frame(height: 14) // To match the message
                                 Leading {
-                                    ExpenseCodeView(autoComplete: autoComplete, expenseCode: $selectedExpenseCode, expenseCodeData: $expenseCodeData, selected: $selected, bridge: bridge, width: 350, inlineTitleWidth: 120, codeWidth: 110, focus: $focus, blockForwardFocus: true)
+                                    ExpenseCodeView(expenseCode: $selectedExpenseCode, expenseCodeData: $expenseCodeData, selected: $selected, autoComplete: autoComplete, bridge: bridge, width: 350, inlineTitleWidth: 120, codeWidth: 110, focus: $focus, blockForwardFocus: true)
                                     Spacer().frame(width: 30)
                                     LeadingText("Choose code and apply to lines")
                                         .lineLimit(2)
@@ -381,130 +380,155 @@ struct LineSplitView: View {
     @Bindable var line: StatementLineExtension
     @State var original: [LineAllocation] = []
     @State var allocations: [LineAllocation] = []
-    @State var selected: LineAllocation? = nil
+    @State var selectedAllocation: LineAllocation? = nil
     @State var allocationInfo: LineAllocation? = nil
+    
+    @Namespace private var autoComplete
+    @FocusState private var focus: FocusField?
+    @State private var selectedExpenseCode: ExpenseCode? = nil
+    @State private var expenseCodeData: [AutoCompleteData] = []
+    @State private var selected: Int? = nil
+    @State private var bridge = AutoCompleteBridge()
+    @State var code: String = ""
+    @State var desc: String = ""
+
+    private var disabled: Bool {
+        line.amount - total == 0
+    }
+    
     private var total: Float {
         allocations.reduce(0) {($0 + ($1.amount * ($1.drCr == line.drCr ? 1 : -1))) }
     }
    
     var body: some View {
-        PopupStandardView("Line Split") {
-            
-            VStack(spacing: 0) {
-                
-                Banner(title: Binding.constant("Statement Line Details"), alternateStyle: true, alternateColor: false, height: 50, backAction: backAction, leftTitle: true)
-
-                InsetView(title: "Line Details", color: Palette.alternate) {
-                    HStack {
-                        VStack(spacing: 0) {
-                            Spacer().frame(height: 5)
-                            Leading {
-                                Input(title: "Notes", field: $line.notes, leadingSpace: 30, width: 300, inlineTitle: true, inlineTitleWidth: 100, cornerRadius: 10)
-                            }
-                            Spacer().frame(height: 20)
-                            Leading {
-                                Input(title: "Payee", field: $line.payee, leadingSpace: 30, width: 300, inlineTitle: true, inlineTitleWidth: 100, cornerRadius: 10)
+        PopupStandardView("Line Split", ) {
+            ZStack {
+                VStack(spacing: 0) {
+                    
+                    Banner(title: Binding.constant("Statement Line Details"), alternateStyle: true, alternateColor: false, height: 50, backAction: backAction, escapeToDismiss: true, leftTitle: true)
+                    
+                    InsetView(title: "Line Details", color: Palette.alternate) {
+                        HStack {
+                            VStack(alignment: .leading, spacing: 0) {
+                                Spacer().frame(height: 5)
+                                
+                                HStack {
+                                    ExpenseCodeView(title: "Quick Expense Code", expenseCode: $selectedExpenseCode, expenseCodeData: $expenseCodeData, selected: $selected, disabled: disabled, autoComplete: autoComplete, bridge: bridge, width: 350, inlineTitleWidth: 160, codeWidth: 110, blankCodeMessage: (disabled ? "" : "Blank expense code"), focus: $focus, onChangeFocus: changeFocus)
+                                        .opacity(disabled ? 0.5 : 1.0)
+                                    Spacer()
+                                }
+                                
+                                Spacer().frame(height: 20)
+                                Leading {
+                                    Input(title: "Notes", field: $line.notes, width: 350, inlineTitle: true, inlineTitleWidth: 160, cornerRadius: 10)
+                                }
+                                Spacer().frame(height: 20)
+                                Leading {
+                                    Input(title: "Payee", field: $line.payee, width: 350, inlineTitle: true, inlineTitleWidth: 160, cornerRadius: 10)
+                                }
+                                Spacer()
                             }
                             Spacer()
                         }
-                        Spacer()
+                        .frame(height: 150)
                     }
-                    .frame(height: 100)
-                }
-                
-                InsetView(title: "Allocations", color: Palette.alternate) {
                     
-                    VStack {
-                        HStack(spacing: 5) {
-                            LeadingText(Columns.code.title)
-                                .frame(width: Columns.code.width)
-                            LeadingText(Columns.description.title)
-                                .frame(minWidth: Columns.description.width)
-                            TrailingText(Columns.debit.title)
-                                .frame(width: Columns.debit.width)
-                            TrailingText(Columns.credit.title)
-                                .frame(width: Columns.credit.width)
-                            CenteredText(Columns.actions.title)
-                                .frame(width: Columns.actions.width)
-                        }
-                        .padding(.horizontal)
-                        .font(inputTitleFont.bold())
+                    InsetView(title: "Allocations", color: Palette.alternate) {
                         
                         VStack {
-                            Spacer().frame(height: 5)
-                            ScrollView {
-                                LazyVGrid(columns: [GridItem(.flexible(minimum: 10))], spacing: 5) {
-                                    ForEach(allocations) { allocation in
-                                        HStack(spacing: 5) {
-                                            LeadingText(allocation.expenseCode!.code)
-                                                .frame(width: Columns.code.width)
-                                            LeadingText(allocation.expenseCode!.desc)
-                                                .frame(minWidth: Columns.description.width)
-                                            TrailingText(allocation.drCr == .debit ? allocation.amount.toString(places: 2, exact: true, blankIfZero: true) : "")
-                                                .frame(width: Columns.debit.width)
-                                            TrailingText(allocation.drCr == .credit ? allocation.amount.toString(places: 2, exact: true, blankIfZero: true) : "")
-                                                .frame(width: Columns.credit.width)
-                                            Leading {
-                                                Spacer().frame(width: 30)
-                                                insert(before: allocation)
-                                                Spacer().frame(width: 10)
-                                                remove(allocation: allocation)
-                                            }
-                                            .frame(width: Columns.actions.width)
-                                        }
-                                        .id(allocation.description)
-                                        .contentShape(Rectangle())
-                                        .onTapGesture {
-                                            selected = allocation
-                                        }
-                                    }
-                                    .reorderable()
-                                }
-                                .reorderContainer(for: LineAllocation.self) { difference in
-                                    apply(difference)
-                                }
-                                .padding(.horizontal)
-                                .font(inputFont)
-                                HStack(spacing: 5) {
-                                    LeadingText("")
-                                        .frame(width: Columns.code.width)
-                                    LeadingText("")
-                                        .frame(minWidth: Columns.description.width)
-                                    TrailingText("")
-                                        .frame(width: Columns.debit.width)
-                                    TrailingText("")
-                                        .frame(width: Columns.credit.width)
-                                    Leading {
-                                        Spacer().frame(width: 30)
-                                        insert(before: nil)
-                                    }
+                            HStack(spacing: 5) {
+                                LeadingText(Columns.code.title)
+                                    .frame(width: Columns.code.width)
+                                LeadingText(Columns.description.title)
+                                    .frame(minWidth: Columns.description.width)
+                                TrailingText(Columns.debit.title)
+                                    .frame(width: Columns.debit.width)
+                                TrailingText(Columns.credit.title)
+                                    .frame(width: Columns.credit.width)
+                                CenteredText(Columns.actions.title)
                                     .frame(width: Columns.actions.width)
+                            }
+                            .padding(.horizontal)
+                            .font(inputTitleFont.bold())
+                            
+                            VStack {
+                                Spacer().frame(height: 5)
+                                ScrollView {
+                                    LazyVGrid(columns: [GridItem(.flexible(minimum: 10))], spacing: 5) {
+                                        ForEach(allocations) { allocation in
+                                            HStack(spacing: 5) {
+                                                LeadingText(allocation.expenseCode!.code)
+                                                    .frame(width: Columns.code.width)
+                                                LeadingText(allocation.expenseCode!.desc)
+                                                    .frame(minWidth: Columns.description.width)
+                                                TrailingText(allocation.drCr == .debit ? allocation.amount.toString(places: 2, exact: true, blankIfZero: true) : "")
+                                                    .frame(width: Columns.debit.width)
+                                                TrailingText(allocation.drCr == .credit ? allocation.amount.toString(places: 2, exact: true, blankIfZero: true) : "")
+                                                    .frame(width: Columns.credit.width)
+                                                Leading {
+                                                    Spacer().frame(width: 30)
+                                                    insert(before: allocation)
+                                                    Spacer().frame(width: 10)
+                                                    remove(allocation: allocation)
+                                                }
+                                                .frame(width: Columns.actions.width)
+                                            }
+                                            .contentShape(Rectangle())
+                                            .onTapGesture {
+                                                selectedAllocation = allocation
+                                            }
+                                        }
+                                        .reorderable()
+                                    }
+                                    .reorderContainer(for: LineAllocation.self) { difference in
+                                        apply(difference)
+                                    }
+                                    .padding(.horizontal)
+                                    .font(inputFont)
+                                    HStack(spacing: 5) {
+                                        LeadingText("")
+                                            .frame(width: Columns.code.width)
+                                        LeadingText("")
+                                            .frame(minWidth: Columns.description.width)
+                                        TrailingText("")
+                                            .frame(width: Columns.debit.width)
+                                        TrailingText("")
+                                            .frame(width: Columns.credit.width)
+                                        Leading {
+                                            Spacer().frame(width: 30)
+                                            insert(before: nil)
+                                        }
+                                        .frame(width: Columns.actions.width)
+                                    }
+                                    .padding(.horizontal)
+                                    .font(inputFont)
+                                    Spacer()
                                 }
-                                .padding(.horizontal)
-                                .font(inputFont)
-                                Spacer()
+                            }
+                            .palette(.tile)
+                            .cornerRadius(8)
+                            .id(line.allocations)
+                            
+                            VStack(spacing: 0) {
+                                Spacer().frame(height: 10)
+                                Leading {
+                                    Display(title: "Total \(line.drCr.string) amount", field: line.amount.toString(places: 2, exact: true), leadingSpace: 30, width: 140, inlineTitleWidth: 200)
+                                }
+                                Spacer().frame(height: 10)
+                                Leading {
+                                    let textType = (line.amount == total ? ThemeTextType.normal : .strong)
+                                    Display(title: "Outstanding \(line.drCr.string) amount", field: (line.amount - total).toString(places: 2, exact: true), leadingSpace: 30, width: 140, textType: textType, titleTextType: textType, inlineTitleWidth: 200)
+                                }
+                                Spacer().frame(height: 5)
                             }
                         }
-                        .palette(.tile)
-                        .cornerRadius(8)
-                        
-                        VStack(spacing: 0) {
-                            Spacer().frame(height: 10)
-                            Leading {
-                                Display(title: "Total \(line.drCr.string) amount", field: line.amount.toString(places: 2, exact: true), leadingSpace: 30, width: 140, inlineTitleWidth: 200)
-                            }
-                            Spacer().frame(height: 10)
-                            Leading {
-                                let textType = (line.amount == total ? ThemeTextType.normal : .strong)
-                                Display(title: "Outstanding \(line.drCr.string) amount", field: (line.amount - total).toString(places: 2, exact: true), leadingSpace: 30, width: 140, textType: textType, titleTextType: textType, inlineTitleWidth: 200)
-                                    .id(total)
-                            }
-                            Spacer().frame(height: 5)
-                        }
-                        .id(line.drCr)
                     }
+                    .focusable(false)
+                    Spacer()
                 }
-                Spacer()
+                if focus == .code {
+                    AutoCompleteView(autoComplete: autoComplete, field: FocusField.code, selected: $selected, bridge: bridge, codeWidth: 110, width: 350, data: $expenseCodeData, valid: selectedExpenseCode != nil, cornerRadius: 10)
+                }
             }
         }
         .background(Palette.background.background)
@@ -519,13 +543,27 @@ struct LineSplitView: View {
                 allocations.append(new)
             }
         }
-        .sheet(item: $selected, onDismiss: {
+        .sheet(item: $selectedAllocation, onDismiss: {
             // Remove any incomplete
             allocations.removeAll(where: {$0.expenseCode == nil || $0.expenseCode!.code == "" || $0.amount == 0 })
-        }) { selected in
-            AllocationView(allocation: selected)
+        }) { selectedAllocation in
+            AllocationView(allocation: selectedAllocation)
         }
         .focusEffectDisabled()
+    }
+    
+    private func changeFocus(leaving: FocusField?, entering: FocusField?) {
+        if leaving == .code && (selectedExpenseCode?.code ?? "" != "") {
+            createQuickAllocation(line: line, expenseCode: selectedExpenseCode!, drCr: line.drCr, amount: line.amount - total)
+            Utility.mainThread {
+                bridge.onSelect?("")
+            }
+        }
+    }
+    
+    private func createQuickAllocation(line: StatementLineExtension, expenseCode: ExpenseCode, drCr: DebitCreditType, amount: Float) {
+        let allocation = LineAllocation(statementLine: line.line, expenseCode: expenseCode, drCr: drCr, amount: amount, sequence: line.allocations.map({$0.sequence}).max() ?? 1)
+        allocations.append(allocation)
     }
     
     private func apply(_ difference: ReorderDifference<UUID, ReorderableSingleCollectionIdentifier>) {
@@ -553,9 +591,16 @@ struct LineSplitView: View {
         Button {
             if let index = allocations.firstIndex(where: {$0 == allocation}) {
                 allocations.remove(at: index)
+                if allocations.isEmpty {
+                    Utility.mainThread {
+                        focus = .code
+                    }
+                }
             }
         } label: {
-            Image(systemName: "minus").foregroundColor(Palette.alternate.themeText)
+            Image(systemName: "minus")
+                .frame(width: 12, height: 12)
+                .foregroundColor(Palette.alternate.themeText)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -567,9 +612,11 @@ struct LineSplitView: View {
             let index = allocations.firstIndex(where: {$0 == before}) ?? allocations.endIndex
             let new = LineAllocation(statementLine: line.line, expenseCode: ExpenseCode(code: "", desc: "Click to select expense code"), drCr: line.drCr, amount: line.amount - total)
             allocations.insert(new, at: index)
-            selected = new
+            selectedAllocation = new
         } label: {
-            Image(systemName: "plus").foregroundColor(Palette.alternate.themeText)
+            Image(systemName: "plus")
+                .frame(width: 12, height: 12)
+                .foregroundColor(Palette.alternate.themeText)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -610,14 +657,14 @@ struct AllocationView: View {
         
         PopupStandardView("Line Split", slideInId: UUID()) {
             ZStack {
-                VStack(spacing: 0) {
+                VStack(alignment: .leading, spacing: 0) {
                     
-                    Banner(title: Binding.constant("Allocation"), alternateStyle: true, alternateColor: false, height: 50, backAction: backAction, leftTitle: true)
+                    Banner(title: Binding.constant("Allocation"), alternateStyle: true, alternateColor: false, height: 50, backAction: backAction, escapeToDismiss: true, leftTitle: true)
                     
                     Spacer().frame(height: 20)
                     
                     HStack {
-                        ExpenseCodeView(autoComplete: autoComplete, expenseCode: $selectedExpenseCode, expenseCodeData: $expenseCodeData, selected: $selected, bridge: bridge, width: 350, inlineTitleWidth: 110, codeWidth: 110, focus: $focus)
+                        ExpenseCodeView(expenseCode: $selectedExpenseCode, expenseCodeData: $expenseCodeData, selected: $selected, autoComplete: autoComplete, bridge: bridge, width: 350, inlineTitleWidth: 110, codeWidth: 110, focus: $focus)
                         Spacer()
                     }
                     
@@ -628,7 +675,7 @@ struct AllocationView: View {
                             Spacer().frame(width: 10)
                             Text("Allocation type")
                             Spacer()
-                        }.frame(width: 118)
+                        }.frame(width: 110)
                         HStack {
                             InputSegmented(options: [("Debit", DebitCreditType.debit), ("Credit", DebitCreditType.credit)], selection: $allocation.drCr)
                             Spacer()
@@ -659,7 +706,7 @@ struct AllocationView: View {
                 selectedExpenseCode = allocation.expenseCode
             }
         }
-        .frame(width: 500, height: 230)
+        .frame(width: 500, height: 400)
     }
     
     func backAction()->(Bool) {
@@ -826,16 +873,22 @@ private struct AttachmentActionMenu : View {
 
 
 struct ExpenseCodeView : View {
-    var autoComplete: Namespace.ID
+    var title = "Expense Code"
+
     @Binding var expenseCode: ExpenseCode?
     @Binding var expenseCodeData: [AutoCompleteData]
     @Binding var selected: Int?
+    var disabled: Bool = false
+    var autoComplete: Namespace.ID
     @State var bridge = AutoCompleteBridge()
+    var leadingSpace: CGFloat = 10
     var width: CGFloat
     var inlineTitleWidth: CGFloat
     var codeWidth: CGFloat
+    var blankCodeMessage = "Enter expense code"
     var focus: FocusState<FocusField?>.Binding
     var blockForwardFocus: Bool = false
+    var onChangeFocus: ((FocusField?,FocusField?)->())? = nil
     
     @State var forceDropdown = false
     @State var code: String = ""
@@ -843,8 +896,8 @@ struct ExpenseCodeView : View {
     
     var body: some View {
         let detectKeys = AutoComplete.detectKeys.union([.tab])
-        HStack {
-            Input(title: "Expense Code", field: $code, desc: $desc, descOffset: codeWidth, width: width, padding: 12, inlineTitle: true, inlineTitleWidth: inlineTitleWidth, cornerRadius: 10, autoCorrect: false, isEnabled: true, focus: focus, focusValue: FocusField.code, pickerAction: pickerAction, pickerDisabled: pickerDisabled, onKeyPress: expenseCodeKeyPress, detectKeys: detectKeys, onChange: { newValue in
+        HStack(spacing: 0) {
+            Input(title: title, field: $code, desc: $desc, descOffset: codeWidth, width: width, padding: 12, inlineTitle: true, inlineTitleWidth: inlineTitleWidth, cornerRadius: 10, autoCorrect: false, isEnabled: !disabled, focus: focus, focusValue: FocusField.code, pickerAction: pickerAction, pickerDisabled: pickerDisabled, onKeyPress: expenseCodeKeyPress, detectKeys: detectKeys, onChange: { newValue in
                     set(expenseCode: newValue)
                     expenseCodeData = getExpenseCodeList()
             })
@@ -853,7 +906,6 @@ struct ExpenseCodeView : View {
                 changeFocus(leaving: oldValue, entering: newValue)
             }
             .focused(focus, equals: .code)
-            Spacer()
         }
         .onAppear {
             set(expenseCode: expenseCode?.code ?? "")
@@ -864,7 +916,7 @@ struct ExpenseCodeView : View {
                 }
             }
         }
-        .frame(width: width + inlineTitleWidth + 30)
+        .frame(width: width + inlineTitleWidth + leadingSpace, alignment: .leading)
     }
     
     private func pickerAction() {
@@ -882,7 +934,6 @@ struct ExpenseCodeView : View {
         let listSelected = selected
         switch leaving {
         case .code:
-            forceDropdown = false
             let list = getExpenseCodeList()
             if list.count == 1 || (list.count > 0 && listSelected != nil) {
                 set(expenseCode: (list[listSelected ?? 0].code))
@@ -892,15 +943,16 @@ struct ExpenseCodeView : View {
         default:
             break
         }
+        onChangeFocus?(leaving, entering)
     }
     
     private func set(expenseCode newValue: String) {
-        let newExpenseCode = ExpenseCode.expenseCode(code: newValue)
+        let newExpenseCode = ExpenseCode.expenseCode(code: newValue, caseless: true)
         if expenseCode != newExpenseCode {
             expenseCode = newExpenseCode
         }
         code = newValue
-        desc = expenseCode?.desc ?? "Invalid expense code"
+        desc = expenseCode?.desc ?? (code == "" ? blankCodeMessage : "Invalid expense code")
     }
     
     private func expenseCodeKeyPress(_ press: KeyPress) -> (KeyPress.Result, String?) {
@@ -927,7 +979,7 @@ struct ExpenseCodeView : View {
         selected = nil
         if code != "" || forceDropdown {
             return MasterData.shared.expenseCodes
-                .filter({ (code == "" && forceDropdown) ? true : Utility.wordSearch(for: code.trim(), in: "\($0.code) \($0.desc)")
+                .filter({ (code == "" && forceDropdown) ? true : Utility.wordSearch(for: code.trim(), in: "\($0.code) \($0.desc) \($0.export)")
                     && !$0.retired})
                 .sorted(by: {$0.code < $1.code}).enumerated()
                 .map({ (index, element) in

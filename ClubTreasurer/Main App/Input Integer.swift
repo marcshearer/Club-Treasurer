@@ -71,8 +71,8 @@ struct InputIntIOS : View {
             if refresh { EmptyView() }
             
             if title != nil && !inlineTitle {
-                HStack {
-                    HStack {
+                HStack(spacing: 0) {
+                    HStack(spacing: 0) {
                         InputTitle(title: title, message: message, topSpace: topSpace, width: (width == nil ? nil : width! + leadingSpace + 16))
                     }
                     .if(debugInputColors) { view in view.background(.yellow)}
@@ -84,11 +84,11 @@ struct InputIntIOS : View {
                 Spacer().frame(height: topSpace)
             }
             
-            HStack {
+            HStack(spacing: 0) {
                 Spacer().frame(width: leadingSpace)
                     .if(debugInputColors) { view in view.background(.pink)}
                 if title != nil && inlineTitle {
-                    HStack {
+                    HStack(spacing: 0) {
                         Spacer().frame(width: 6)
                         Text(title!)
                         Spacer()
@@ -97,7 +97,7 @@ struct InputIntIOS : View {
                     .if(debugInputColors) { view in view.background(.yellow)}
                 }
                 
-                HStack {
+                HStack(spacing: 0) {
                     Spacer().frame(width: 8)
                     UndoWrapper(field) { field in
                         TextField("", value: field, format: .number)

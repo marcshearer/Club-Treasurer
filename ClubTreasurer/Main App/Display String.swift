@@ -33,7 +33,7 @@ struct Display : View {
         VStack(alignment: .leading, spacing: 0) {
             
             if title != nil && !inlineTitle {
-                HStack {
+                HStack(spacing: 0) {
                     InputTitle(title: title, topSpace: topSpace, width: (width == nil ? nil : width! + leadingSpace + 16))
                 }
                 .frame(height: 22)
@@ -59,9 +59,9 @@ struct Display : View {
                         .frame(height: height).layoutPriority(999)
                         .if(debugInputColors) { view in view.background(Color.yellow)}
                     }
-                    HStack {
+                    HStack(spacing: 0) {
                         VStack(spacing: 0) {
-                            HStack {
+                            HStack(spacing: 0) {
                                 Spacer().frame(width: 8)
                                 LeadingText(field)
                                     .truncationMode(.tail)
@@ -81,7 +81,7 @@ struct Display : View {
                             }
                         }
                         .frame(height: height).layoutPriority(999)
-                        Spacer()
+                        Spacer(minLength: 0)
                     }
                     .frame(minWidth: (minWidth ?? width), maxWidth: width)
                     .background(debugInputColors ? .gray : color.background)
@@ -93,9 +93,9 @@ struct Display : View {
                         }
                     }
                 }
-                Spacer()
+                Spacer(minLength: 0)
             }
-            .frame(minWidth: width == nil ? width : ((minWidth ?? width!) + leadingSpace + (inlineTitle ? inlineTitleWidth : 0) + 20), maxWidth: width == nil ? width : (width! + leadingSpace + (inlineTitle ? inlineTitleWidth : 0) + 20))
+            .frame(minWidth: width == nil ? width : ((minWidth ?? width!) + leadingSpace + (inlineTitle ? inlineTitleWidth : 0)), maxWidth: width == nil ? width : (width! + leadingSpace + (inlineTitle ? inlineTitleWidth : 0)))
             .font(inputFont)
         }
         .frame(height: self.height + self.topSpace + (title != nil && !inlineTitle ? 24 : 0))

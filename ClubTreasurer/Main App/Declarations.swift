@@ -123,3 +123,8 @@ public let target: UIMode = .unknown
         }
     }
 }
+
+enum MoveOption {
+    case toEnd
+    case beforeRetired
+}
