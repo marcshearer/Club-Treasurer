@@ -12,13 +12,16 @@
   },
   "packages": [
     {
-      "kind": "local",
-      "path": "../ModelGenerator",
-    }, {
       "kind": "remote",
       "repository": "https://github.com/jmcnamara/libxlsxwriter",
       "version": {
         "up-to-next-major-version": "1.0.0",
+      },
+    }, {
+      "kind": "remote",
+      "repository": "https://github.com/marcshearer/ModelGenerator.git",
+      "version": {
+        "branch": "main",
       },
     },
   ],
@@ -175,9 +178,6 @@
       "id": "000000000000000100000000",
       "product": "Products/ClubTreasurer.app",
       "product-type": "application",
-      "dependencies": [
-        { "kind": "package", "package": "ModelGenerator", "product-name": "ModelPlugin", "product-type": "build-tool-plugin" },
-      ],
       "build-phases": [
         "compile-sources",
         "frameworks",

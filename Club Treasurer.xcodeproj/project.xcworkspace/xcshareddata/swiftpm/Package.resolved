@@ -1,5 +1,5 @@
 {
-  "originHash" : "8dfb1181419a9ba03c621cfe2221792c3551f9a7f75c41270ad2e865b4425e32",
+  "originHash" : "5d406575748899a708251dd0514e9f295db670a3d4535ddd6dc1436448f023e8",
   "pins" : [
     {
       "identity" : "libxlsxwriter",
@@ -8,6 +8,15 @@
       "state" : {
         "revision" : "282500e0b792d2f8d26d21e75c077ee9a102db60",
         "version" : "1.2.5"
+      }
+    },
+    {
+      "identity" : "modelgenerator",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/marcshearer/ModelGenerator.git",
+      "state" : {
+        "branch" : "main",
+        "revision" : "c932cb4755d5f50ef4f1a24661fbc9616d52b8ab"
       }
     }
   ],
