@@ -250,7 +250,7 @@ struct StatementView: View {
     }
     
     func updateData() {
-        data = statement.statementLines.map{StatementLineExtension($0, onChange: onChange)}.filter { $0.statement == statement }
+        data = statement.lines.map{StatementLineExtension($0, onChange: onChange)}.filter { $0.statement == statement }
         onChange()
     }
     

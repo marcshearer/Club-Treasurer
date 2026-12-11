@@ -44,7 +44,7 @@ public class Model {
     
     public func beforeInsert() {
     }
-
+    
     
     public func beforeRemove() {
     }
@@ -64,8 +64,13 @@ public class Model {
         fatalError("Must be overridden")
     }
     
+    @objc dynamic public func otherValue(forKey key: String) -> Any? {
+        // Primarily to make derived values available in sorts
+        fatalError("Unknown property '\(key)'")
+    }
+    
     let loadKeys: [(String,SortDirection)] = []
-        
+    
     var changed: Bool {
         get {
             var result = false
@@ -265,10 +270,10 @@ public class Model {
             }
         }
     }
-
+    
     override public func value(forKey key: String) -> Any? {
         switch key {
-            default : fatalError("Unknown property '\(key)'")
+        default : fatalError("Unknown property '\(key)'")
         }
     }
     
@@ -277,13 +282,67 @@ public class Model {
         default : fatalError("Unknown property '\(key)'")
         }
     }
-
+    
     override public var description: String {
         "ViewModel base instance"
     }
     
     override public var debugDescription: String {
         self.description
+    }
+    
+    class func sort(_ first: ViewModel, _ second: ViewModel, sortKeys: [(value: String, direction: SortDirection)]) -> Bool {
+        // Returns true if the first record is less than the second on the sort criteria
+        var sign: [Int: Int] = [:]
+        var result = false
+        for (index, key) in sortKeys.enumerated() {
+            if let firstValue = ViewModel.value(in: first, forKey: key.value) as? Float, let secondValue = ViewModel.value(in: second, forKey: key.value) as? Float {
+                // Also handles Ints and Bools
+                sign[index] = (firstValue == secondValue ? 0 : firstValue < secondValue ? -1 : 1) * (key.direction == .descending ? -1 : 1)
+            } else if let firstValue = ViewModel.value(in: first, forKey: key.value) as? String, let secondValue = ViewModel.value(in: second, forKey: key.value) as? String {
+                sign[index] = (firstValue == secondValue ? 0 : firstValue < secondValue ? -1 : 1) * (key.direction == .descending ? -1 : 1)
+            } else if let firstValue = ViewModel.value(in: first, forKey: key.value) as? Int, let secondValue = ViewModel.value(in: second, forKey: key.value) as? Int {
+                sign[index] = (firstValue == secondValue ? 0 : firstValue < secondValue ? -1 : 1) * (key.direction == .descending ? -1 : 1)
+            } else if let firstValue = ViewModel.value(in: first, forKey: key.value) as? Date, let secondValue = ViewModel.value(in: second, forKey: key.value) as? Date {
+                sign[index] = (firstValue == secondValue ? 0 : firstValue < secondValue ? -1 : 1) * (key.direction == .descending ? -1 : 1)
+            } else {
+                fatalError("This type is not supported")
+            }
+        }
+        for index in 0..<sortKeys.count {
+            if sign[index] == 0 {
+                // Equal - look at next level
+            } else if sign[index] ?? 0 > 0 {
+                // First > Second - return false
+                result = false
+                break
+            } else {
+                // First < Second - return true
+                result = true
+                break
+            }
+        }
+        return result
+    }
+    
+    private class func value(in viewModel: ViewModel, forKey key: String) -> Any? {
+        var result: Any?
+        if key.contains(".") {
+            let subKeys = key.split(at: ".")
+            var viewModel = viewModel
+            for (index, subKey) in subKeys.enumerated() {
+                if index == subKeys.indices.last {
+                    result = viewModel.value(forKey: subKey)
+                } else if let subViewModel = viewModel.value(forKey: subKey) as? ViewModel {
+                    viewModel = subViewModel
+                } else {
+                    break
+                }
+            }
+        } else {
+            result =  viewModel.value(forKey: key)
+        }
+        return result
     }
 }
 

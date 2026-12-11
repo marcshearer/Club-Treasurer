@@ -7,18 +7,13 @@
 
 extension BankAccount {
     
+    // MARK: - Sub-components
+    
     var statements: [Statement] {
         MasterData.shared.statements.filter({ $0.bankAccount == self}).sorted(by: {Statement.sortOrder($0, $1)})
     }
     
-    static func sortOrder(_ first: BankAccount, _ second: BankAccount) -> Bool {
-        first.sequence < second.sequence
-    }
-    
-    var status: String {
-        let count = statements.count
-        return "\(count) Statement\(count == 1 ? "" : "s")"
-    }
+    // MARK: - Delete self and sub-components
     
     func cascadeDelete() {
         for statement in statements {
@@ -26,4 +21,12 @@ extension BankAccount {
         }
         self.remove()
     }
+
+    // MARK: - Useful derived variables
+    
+    var status: String {
+        let count = statements.count
+        return "\(count) Statement\(count == 1 ? "" : "s")"
+    }
+    
 }

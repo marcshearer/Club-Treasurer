@@ -2,6 +2,8 @@
 #@ Name:         LineAllocation,,,
 #@ Description:  Statement Line Allocation,,,
 #@ LoadSequence: 6,,,
+#@ SortKey:      sequence
+#@ SortDir:      ascending,,,,,,,
 #,,,
 Name,Desc,Type,ViewModelEntity,Optional,Id,InitValue,InInit,Resequence,BeforeInsert,Lookup,EnumName,EnumValue1,EnumValue2,EnumValue3,EnumValue4
 lineAllocationtId,Line Allocation Id,UUID,,,true,,false,,unique,True

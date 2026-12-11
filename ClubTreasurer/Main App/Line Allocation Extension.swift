@@ -8,14 +8,15 @@
 import SwiftUI
 
 extension LineAllocation {
+
+    // MARK: - Delete self and sub-components
     
-    static func sortOrder(_ first: LineAllocation, _ second: LineAllocation) -> Bool {
-        first.sequence < second.sequence
-    }
-    
-    var signedAmount: Float { (drCr == .debit ? -1 : 1) * amount }
- 
     func cascadeDelete() {
         self.remove()
     }
+    
+    // MARK: - Useful derived variables
+    
+    var signedAmount: Float { (drCr == .debit ? -1 : 1) * amount }
+
 }

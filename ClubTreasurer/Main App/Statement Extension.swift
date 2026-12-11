@@ -5,37 +5,47 @@
 //  Created by Marc Shearer on 01/12/2026.
 //
 
+
 extension Statement {
+    
+    // MARK: - Sub-components
     
     var lines: [StatementLine] {
         MasterData.shared.statementLines.filter({ $0.statement == self}).sorted(by: {StatementLine.sortOrder($0, $1)})
     }
     
-    static func sortOrder(_ first: Statement, _ second: Statement) -> Bool {
-        // Default is sored by statement sequence within bank sequence
-        if first.bankAccount!.sequence < second.bankAccount!.sequence {
-            return true
-        } else if first.bankAccount!.sequence > second.bankAccount!.sequence {
-            return false
-        } else if first.statementDate < second.statementDate {
-            return true
-        } else {
-            return false
+    // MARK: - Delete self and sub-components
+    
+    func cascadeDelete() {
+        for line in lines {
+            line.cascadeDelete()
+        }
+        self.remove()
+    }
+    
+    // MARK: - Additional sort sequence (and statement month derived field)
+    
+    override func otherValue(forKey key: String) -> Any? {
+        // Allows derived values to be used in sort keys
+        switch key {
+        case "statementDateMonth": self.statementDateMonth
+        default: fatalError("Unknown property '\(key)'")
         }
     }
     
+    static var dateSortKeys: [(String,SortDirection)] { [
+        ("statementDateMonth",   .descending),
+        ("bankAccount.sequence", .ascending)]
+    }
+    
+    var statementDateMonth: String { statementDate.toString(format: "YYYY-MM", localized: false) }
+    
     static func dateSortOrder(_ first: Statement, _ second: Statement) -> Bool {
         // Sorted by bank account sequence within statement date
-        if first.statementDate < second.statementDate {
-            return true
-        } else if first.statementDate < second.statementDate {
-            return false
-        } else if first.bankAccount!.sequence < second.bankAccount!.sequence {
-            return true
-        } else {
-            return false
-        }
+        Statement.sort(first, second, sortKeys: dateSortKeys)
     }
+    
+    // MARK: - Override save message to check uniqueness WITHIN bank account
     
     public override func saveMessage(name: String) -> String {
         switch name {
@@ -52,8 +62,10 @@ extension Statement {
         }
     }
     
+    // MARK: -  Useful derived variables
+    
     var status: String {
-        let allocated = statementLines.map({allocated(line: $0)})
+        let allocated = lines.map({$0.allocated})
         if saveMessage != "" {
             return "Invalid"
         } else if allocated.isEmpty {
@@ -69,22 +81,6 @@ extension Statement {
         }
     }
     
-    func allocated(line: StatementLine) -> Bool {
-        let allocatedAmount = line.allocations.reduce(0) {($0 + ($1.amount * $1.drCr.mult)) }
-        return (line.amount * line.drCr.mult) == allocatedAmount
-    }
-    
-    var statementLines: [StatementLine] {
-        MasterData.shared.statementLines.filter({ $0.statement == self}).sorted(by: {StatementLine.sortOrder($0,$1)})
-    }
-    
-    func cascadeDelete() {
-        for line in statementLines {
-            line.cascadeDelete()
-        }
-        self.remove()
-    }
-    
     var openingBalance: Float {
         if let last = lines.last {
             return last.balance - last.signedAmount
@@ -96,6 +92,8 @@ extension Statement {
     var closingBalance: Float {
         lines.first?.balance ?? 0
     }
+    
+    // MARK: - methods to check statements when inserted, deleted or resequenced
     
     func checkAccountValues(deleting: Bool = false) -> String? {
         // In create mode check this statement relative to all the others

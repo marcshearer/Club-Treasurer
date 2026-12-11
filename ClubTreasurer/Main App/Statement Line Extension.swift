@@ -9,15 +9,13 @@ import Foundation
 
 extension StatementLine {
     
+    // MARK: - Sub-components
+    
     var allocations: [LineAllocation] {
         MasterData.shared.lineAllocations.filter({ $0.statementLine == self}).sorted(by: { LineAllocation.sortOrder($0, $1) })
     }
     
-    static func sortOrder(_ first: StatementLine, _ second: StatementLine) -> Bool {
-        first.sequence < second.sequence
-    }
-    
-    var signedAmount: Float { (drCr == .debit ? -1 : 1) * amount }
+    // MARK: - Delete self and sub-components
     
     func cascadeDelete() {
         for allocation in allocations {
@@ -25,7 +23,18 @@ extension StatementLine {
         }
         self.remove()
     }
+    
+    // MARK: - Useful derived variables
+    
+    var signedAmount: Float { (drCr == .debit ? -1 : 1) * amount }
+    
+    var allocated: Bool {
+        let allocatedAmount = allocations.reduce(0) {($0 + ($1.amount * $1.drCr.mult)) }
+        return (amount * drCr.mult) == allocatedAmount
+    }
 }
+
+// MARK: - Extension of statement line 
 
 @Observable @dynamicMemberLookup class StatementLineExtension: Identifiable {
     var line: StatementLine

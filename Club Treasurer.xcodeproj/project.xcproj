@@ -128,7 +128,6 @@
                 { "path": "Statement Extension.swift", "target-membership": [ "ClubTreasurer/compile-sources" ] },
                 { "path": "Statement Line Extension.swift", "target-membership": [ "ClubTreasurer/compile-sources" ] },
                 { "path": "Line Allocation Extension.swift", "target-membership": [ "ClubTreasurer/compile-sources" ] },
-                { "path": "Expense Code Extension.swift", "target-membership": [ "ClubTreasurer/compile-sources" ] },
                 { "path": "DefaultData.swift", "target-membership": [ "ClubTreasurer/compile-sources" ] },
               ],
             }, {

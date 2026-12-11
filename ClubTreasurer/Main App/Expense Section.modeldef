@@ -1,9 +1,9 @@
-#@AppName:     ClubTreasurer,,,,,,,,
-#@ Name:          ExpenseSection,,,,,,,,
+#@AppName:       ClubTreasurer,,,,,,,,
+#@ Name:         ExpenseSection,,,,,,,,
 #@ Description:  Expense Section,,,,,,,,
 #@ LoadSequence: 0,,,,,,,,
-#@ SortKey:       sequence,,,,,,,,
-#@ SortDir:         ascending,,,,,,,,
+#@ SortKey:      sequence,,,,,,,,
+#@ SortDir:      ascending,,,,,,,,
 ,,,,,,,,
 Name,Desc,Type,ViewModelEntity,Optional,Id,InitValue,InInit,Resequence,BeforeInsert,Lookup,EnumName,EnumValue1,EnumValue2,EnumValue3,EnumValue4
 expenseSectionId,Expense Section ID,UUID,,,true,,,,unique,true

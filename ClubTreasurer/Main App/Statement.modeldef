@@ -2,6 +2,8 @@
 #@ Name:         Statement
 #@ Description:  Statement
 #@ LoadSequence: 4
+#@ SortKey:      bankAccount.sequence, statementDate
+#@ SortDir:      ascending,            descending
 
 Name,Desc,Type,ViewModelEntity,Optional,Id,InitValue,InInit,Resequence,BeforeInsert,Lookup,EnumName,EnumValue1,EnumValue2,EnumValue3,EnumValue4
 statementId,Statement ID,UUID,,,true,,,,unique,true
