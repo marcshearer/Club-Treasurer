@@ -55,6 +55,10 @@ struct PersistenceController {
 
             container.persistentStoreDescriptions = [ storeDescription ]
             */
+            if let description = container.persistentStoreDescriptions.first {
+                description.shouldMigrateStoreAutomatically = true
+                description.shouldInferMappingModelAutomatically = true
+            }
         }
         container.loadPersistentStores(completionHandler: { (storeDescription, error) in
             if let error = error as NSError? {

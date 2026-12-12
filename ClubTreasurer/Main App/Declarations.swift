@@ -10,11 +10,18 @@ import CoreGraphics
 
 // Parameters
 
-public let appGroup = "group.com.sheareronline.ImportUsebio" // Has to match entitlements
-public let widgetKind = "com.sheareronline.ImportUsebio"
+public let appGroup = "group.com.sheareronline.clubtreasurer" // Has to match entitlements
+public let widgetKind = "com.sheareronline.clubtreasurer"
 
 // Limits
 let strataElements = 3
+
+// Debug mode
+#if DEBUG
+public var debug = true
+#else
+public var debug = false
+#endif
 
 // Sizes
 public var isLandscape: Bool { false }
@@ -83,7 +90,7 @@ let exportViewId = UUID()
 // Localisable names
 
 public let appName = "Club Treasurer"
-public let appImage = "ClubTreasurer"
+public let appImage = "Club Treasurer"
 
 public let dateFormat = "EEEE d MMMM yyyy"
 

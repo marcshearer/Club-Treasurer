@@ -146,5 +146,6 @@ class CoreData {
 }
 
 public protocol ManagedObject : NSManagedObject {
-    static var entity: Entity {get}
+    func setMoValue(_ value: Any?, forKey key: String)
+    func moValue(forKey key: String) -> Any?
 }

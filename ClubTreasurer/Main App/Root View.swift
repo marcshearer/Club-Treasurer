@@ -37,15 +37,7 @@ struct RootView : View {
     var body: some View {
         StandardView("Root View", slideInId: id, navigation: true, path: $path) {
             VStack {
-                let bannerOptions = [BannerOption(image: AnyView(Image(systemName: "rectangle.grid.3x3")), likeBack: true, menu: false,
-                                                  action: {path.append(Destination.export)}),
-                                     BannerOption(text: "Expense Sections", likeBack: true, menu: true,
-                                                  action: {path.append(Destination.expenseSection)}),
-                                     BannerOption(text: "Expense Codes", likeBack: true, menu: true,
-                                                  action: {path.append(Destination.expenseCode)}),
-                                     BannerOption(text: "Transaction Types", likeBack: true, menu: true,
-                                                  action: {path.append(Destination.transType)})]
-                Banner(title: Binding.constant("Club Treasurer"), logo: "Logo", back: false, optionMode: .both, menuImage: AnyView(Image(systemName: "gearshape")), menuTitle: "Setup", menuId: id, options: bannerOptions)
+                Banner(title: Binding.constant("Club Treasurer"), logo: "Logo", back: false, optionMode: .both, menuImage: AnyView(Image(systemName: "gearshape")), menuTitle: "Setup", menuId: id, options: bannerOptions())
                 HStack {
                     Spacer().frame(width: 5)
                     VStack {
@@ -53,7 +45,7 @@ struct RootView : View {
                         
                         newBankAccountTileView()
                         ScrollView {
-                            LazyVGrid(columns: [GridItem(.flexible(minimum: 10))], spacing: 5) {
+                            LazyVGrid(columns: [GridItem(.flexible(minimum: 10))], spacing: 8) {
                                 ForEach(MasterData.shared.bankAccounts) { (bankAccount) in
                                     BankAccountTileView(bankAccount: bankAccount, path: $path)
                                 }
@@ -75,6 +67,30 @@ struct RootView : View {
                     .navigationBarBackButtonHidden()
             }
         }
+    }
+        
+    func bannerOptions() -> [BannerOption] {
+        var bannerOptions = [BannerOption(image: AnyView(Image(systemName: "rectangle.grid.3x3")), likeBack: true, menu: false,
+                                          action: {path.append(Destination.export)}),
+                             BannerOption(text: "Expense Sections", likeBack: true, menu: true,
+                                          action: {path.append(Destination.expenseSection)}),
+                             BannerOption(text: "Expense Codes", likeBack: true, menu: true,
+                                          action: {path.append(Destination.expenseCode)}),
+                             BannerOption(text: "Transaction Types", likeBack: true, menu: true,
+                                          action: {path.append(Destination.transType)}),
+                             BannerOption(text: "Backup", menu: true, action: { MessageBox.shared.show("Backup Database", cancelText: "Cancel", okText: "Continue", okAction: { MessageBox.shared.set(text: "Backing up...") ; Task { await backup() ; MessageBox.shared.hide() }})})]
+        if debug {
+            bannerOptions.append(BannerOption(text: "Restore", menu: true, action: {
+                Backup.shared.restore(dateString: "Latest") }))
+        }
+        bannerOptions.append(contentsOf:
+                            [BannerOption(text: "About \(appName)", menu: true, action: { MessageBox.shared.show("An app to allocate imported bank\nstatements to expense codes from\nShearer Online Ltd", showIcon: true, showVersion: true) })])
+        return bannerOptions
+    }
+    
+    private func backup() async {
+        try? await Task.sleep(for: .milliseconds(50))
+        Backup.shared.backup()
     }
     
     private func apply(_ difference: ReorderDifference<UUID, ReorderableSingleCollectionIdentifier>) {

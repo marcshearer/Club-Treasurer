@@ -42,6 +42,12 @@ import SwiftUI
     public func hide() {
         MessageBox.shared.text = nil
     }
+    
+    public func set(text: String, hideButtons: Bool = true) {
+        MessageBox.shared.okText = nil
+        MessageBox.shared.cancelText = nil
+        MessageBox.shared.text = text
+    }
 }
 
 struct MessageBoxView: View {
@@ -126,6 +132,7 @@ struct MessageBoxView: View {
                         }
                     }
                     Spacer()
+                        .frame(maxHeight: 50)
                 }
                 Spacer()
             }

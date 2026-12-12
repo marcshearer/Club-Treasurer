@@ -76,8 +76,8 @@ public class Model {
             var result = false
             if let entity = entity {
                 entity.forEach { (name, type, isOptional, custom) in
-                    if let managedObject = managedObject {
-                        let moValue = managedObject.value(forKey: name)
+                    if let managedObject = managedObject as? any ManagedObject {
+                        let moValue = managedObject.moValue(forKey: name)
                         let vmValue = self.value(forKey: name)
                         if isOptional {
                             if (vmValue == nil && moValue != nil) || (vmValue != nil && vmValue == nil) {
@@ -226,7 +226,7 @@ public class Model {
     
     func revert() {
         entity?.forEach { (name, type, isOptional, custom) in
-            if let moValue = managedObject?.value(forKey: name) {
+            if let moValue = (managedObject as? any ManagedObject)?.moValue(forKey: name) {
                 self.setValue(moValue, forKey: name)
             } else {
                 if isOptional {
@@ -257,9 +257,9 @@ public class Model {
     
     func updateMO() {
         entity?.forEach { (name, type, isOptional, custom) in
-            if let managedObject = managedObject {
+            if let managedObject = (managedObject as? any ManagedObject) {
                 if let vmValue = self.value(forKey: name) {
-                    managedObject.setValue(vmValue, forKey: name)
+                    managedObject.setMoValue(vmValue, forKey: name)
                 } else {
                     if isOptional {
                         managedObject.setValue(nil, forKey: name)
@@ -404,15 +404,7 @@ public class Entity {
     public var attributes: [Attribute] = []
     public var viewModelType: any ViewModelProtocol.Type
     public var loadSequence: Int
-    public var entity: NSEntityDescription {
-        get {
-            let result = NSEntityDescription()
-            result.name = name
-            result.managedObjectClassName = className
-            result.properties = attributes.map{$0.property}
-            return result
-        }
-    }
+    public var entity = NSEntityDescription()
         
     init<T>(_ name: String, _ managedObject: T.Type, _ viewModelType: any ViewModelProtocol.Type, _ loadSequence: Int, _ attributes: Attribute...) where T: ManagedObject {
         self.viewModelType = viewModelType
@@ -420,6 +412,9 @@ public class Entity {
         self.className = NSStringFromClass(managedObject)
         self.loadSequence = loadSequence
         self.attributes = attributes
+        self.entity.name = name
+        self.entity.managedObjectClassName = className
+        self.entity.properties = attributes.map{$0.property}
     }
     
     

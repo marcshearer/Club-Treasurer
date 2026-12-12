@@ -57,7 +57,7 @@ struct StatementView: View {
                 VStack(spacing: 0) {
                     let bannerOptions = [BannerOption(image: AnyView(Image(systemName: "rectangle.grid.3x3")), likeBack: true, action: { Write.statements([statement])
                     })]
-                    Banner(title: title, backAction: backAction, leftTitle: true, optionMode: .buttons, options: bannerOptions)
+                    Banner(title: title, backAction: backAction, escapeToDismiss: true, leftTitle: true, optionMode: .buttons, options: bannerOptions)
                     
                     InsetView(title: "Details", color: Palette.alternate) {
                         VStack(alignment: .leading, spacing: 0) {

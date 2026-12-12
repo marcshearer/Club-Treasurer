@@ -21,7 +21,7 @@ struct BankAccountView: View {
     var body: some View {
         StandardView("Bank Account", slideInId: id) {
             VStack(spacing: 0) {
-                Banner(title: Binding.constant((newAccount ? "New " : "") + title + (newAccount ? "" : " - \(bankAccount.desc)")), backAction: backAction, leftTitle: true)
+                Banner(title: Binding.constant((newAccount ? "New " : "") + title + (newAccount ? "" : " - \(bankAccount.desc)")), backAction: backAction, escapeToDismiss: true, leftTitle: true)
                 Spacer().frame(height: 10)
                 InsetView(title: "Details", color: Palette.alternate) {
                     Leading {

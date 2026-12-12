@@ -20,7 +20,7 @@ struct ExportView : View {
     var body: some View {
         StandardView("ExportView") {
             VStack {
-                Banner(title: Binding.constant("Export Allocations"), leftTitle: true, menuId: id)
+                Banner(title: Binding.constant("Export Allocations"), escapeToDismiss: true, leftTitle: true, menuId: id)
                 InsetView(title: "Statement Date Range", color: Palette.alternate) {
                     HStack(alignment: .top) {
                         Spacer().frame(width: 30)
